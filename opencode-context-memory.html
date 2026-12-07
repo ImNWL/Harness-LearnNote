@@ -85,7 +85,14 @@
     <div class="card">
       <div style="font-family:var(--mono);font-size:12px;color:var(--primary);font-weight:700">First Principles · 概念精确定义 · Harness-OpenCode 源码实测</div>
       <h1>OpenCode 上下文管理与记忆机制（第一性原理解析）</h1>
-      <p style="margin-bottom:0">从 LLM 推理的底层物理与协议约束出发，先给出全部核心名词的严格工程定义，再逐层推导 OpenCode 的上下文装配、缓存保护、截断卸载、压缩投影与五层记忆体系。文中带 <span class="term-chip" data-term="KV-Cache / Prompt Cache">虚线下划线</span> 的术语均可点击查看精确定义。</p>
+      <p>OpenCode 在 <code>packages/core/src/</code> 中的每一个工程决策。</p>
+      <div class="box" style="font-size:13.5px;color:var(--muted);line-height:1.75">
+        <p>上下文管理的本质，并不是在做“聊天记录的截断或拼接”，而是在为 LLM 这个无状态推理引擎维护一份<strong style="color:var(--text)">高信噪比的实时工作状态</strong>。受限于有限窗口、高昂的 Prefill 成本以及长文本下的注意力稀释，OpenCode 整套设计背后贯穿了三条核心哲学：</p>
+        <p><strong style="color:var(--text)">第一是「前缀稳定优先（Append-Only）」</strong>，Transformer 的 KV-Cache 严格依赖前缀一致，改写历史的代价远高于追加。因此静态指令按不变性排序、同一 Epoch 内锁死基线、中途规则变更只以 Diff 追加到末尾；甚至后台预压缩机制也严格服从这一原则——仅在缓存 TTL 内趁热复用 KV-Cache 提前生成摘要，且算完后暂存内存、绝不提前替换当前前缀，直到真正触达上限才切换，最大化保护前缀缓存。</p>
+        <p><strong style="color:var(--text)">第二是「索引优于内联（Pointer over Payload）」</strong>，把上下文当成“目录”而不是“仓库”。大工具输出落盘只留路径指针、海量外部工具收口到 <code>execute</code> 沙箱按需 <code>search</code>、长期记忆与历史会话分别通过 Reference 和 FTS5 按需召回，尽可能把常驻 Token 成本降到最低。</p>
+        <p><strong style="color:var(--text)">第三是「事实与视图彻底解耦（Event Log vs. Projection）」</strong>，底层 SQLite 永远无损保存全量不可变事件，而发给模型的只是面向当前窗口与当前模型的有损投影——压缩不删原件，只通过结构化 Checkpoint 做状态对账以对抗多轮压缩的熵增，同时在跨模型回退和同级优先的渐进降级上做好确定性兜底。</p>
+        <p style="margin-bottom:0">最终在<strong style="color:var(--text)">成本、延迟与推理质量</strong>三者之间取得最优平衡。</p>
+      </div>
     </div>
 
     <section id="axioms" style="margin-bottom:22px">
