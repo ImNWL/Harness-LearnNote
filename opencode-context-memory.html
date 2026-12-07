@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>第一性原理：OpenCode 上下文管理与记忆机制</title>
+  <style>
+    :root {
+      --bg: #f8fafc; --surface: #ffffff; --surface-2: #f1f5f9;
+      --border: #e2e8f0; --text: #0f172a; --muted: #475569;
+      --primary: #2563eb; --green: #059669; --amber: #d97706; --red: #dc2626; --purple: #7c3aed;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120; --surface: #111827; --surface-2: #1e293b;
+      --border: #1f2937; --text: #f1f5f9; --muted: #94a3b8;
+      --primary: #60a5fa; --green: #34d399; --amber: #fbbf24; --red: #f87171; --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.7; font-size: 14.5px; }
+    .container { max-width: 1040px; margin: 0 auto; padding: 20px 18px 96px; }
+    nav {
+      position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--border);
+      padding: 10px 0; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .nav-links { display: flex; gap: 6px; overflow-x: auto; }
+    .nav-links a {
+      text-decoration: none; color: var(--muted); font-size: 12.5px; padding: 5px 10px;
+      border-radius: 6px; border: 1px solid var(--border); background: var(--surface); white-space: nowrap;
+    }
+    .nav-links a:hover { border-color: var(--primary); color: var(--primary); }
+    .theme-btn { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 6px; padding: 5px 10px; font-size: 12px; cursor: pointer; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 22px; }
+    .box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 13px 15px; }
+    h1 { font-size: 25px; margin: 8px 0; }
+    h2 { font-size: 19px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+    h3 { font-size: 15px; margin: 14px 0 8px; }
+    p { color: var(--muted); margin-bottom: 10px; }
+    .sec-num { font-family: var(--mono); font-size: 12px; padding: 2px 7px; border-radius: 5px; background: var(--surface-2); border: 1px solid var(--border); color: var(--primary); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .term-chip { border-bottom: 1.5px dashed var(--primary); cursor: pointer; color: var(--text); font-weight: 600; }
+    .term-chip:hover { color: var(--primary); }
+    .gloss-card {
+      text-align: left; cursor: pointer; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; transition: border-color 0.15s;
+    }
+    .gloss-card:hover { border-color: var(--primary); }
+    code { font-family: var(--mono); font-size: 0.88em; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+    pre { font-family: var(--mono); font-size: 12.5px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; overflow-x: auto; white-space: pre-wrap; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--surface-2); }
+    .btn { border: 1px solid var(--border); background: var(--surface-2); color: var(--text); padding: 5px 10px; border-radius: 6px; font-size: 12px; font-family: var(--mono); cursor: pointer; }
+    .btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .meter { position: relative; height: 38px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; margin: 12px 0; }
+    .meter-fill { position: absolute; top: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: flex-end; padding-right: 10px; color: #fff; font-family: var(--mono); font-size: 12px; font-weight: 700; transition: width 0.15s; }
+    .meter-zone { position: absolute; top: 0; bottom: 0; opacity: 0.2; }
+    .meter-mark { position: absolute; top: 0; bottom: 0; width: 2px; z-index: 2; }
+    .toast {
+      position: fixed; bottom: 16px; right: 16px; max-width: 440px; z-index: 30;
+      background: var(--surface); border: 2px solid var(--primary); border-radius: 12px; padding: 14px 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.18); display: none;
+    }
+    .toast.show { display: block; }
+    @media (max-width: 820px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav>
+      <div class="nav-links">
+        <a href="#axioms">00 第一性公理</a>
+        <a href="#glossary">01 核心概念定义</a>
+        <a href="#assembly">02 上下文装配与缓存</a>
+        <a href="#truncation">03 工具输出边界控制</a>
+        <a href="#compaction">04 压缩与投影引擎</a>
+        <a href="#memory">05 五层记忆与持久化</a>
+      </div>
+      <button class="theme-btn" id="themeToggle">🌙 暗色</button>
+    </nav>
+
+    <div class="card">
+      <div style="font-family:var(--mono);font-size:12px;color:var(--primary);font-weight:700">First Principles · 概念精确定义 · Harness-OpenCode 源码实测</div>
+      <h1>OpenCode 上下文管理与记忆机制（第一性原理解析）</h1>
+      <p style="margin-bottom:0">从 LLM 推理的底层物理与协议约束出发，先给出全部核心名词的严格工程定义，再逐层推导 OpenCode 的上下文装配、缓存保护、截断卸载、压缩投影与五层记忆体系。文中带 <span class="term-chip" data-term="KV-Cache / Prompt Cache">虚线下划线</span> 的术语均可点击查看精确定义。</p>
+    </div>
+
+    <section id="axioms" style="margin-bottom:22px">
+      <h2><span class="sec-num">00</span>四条底层公理（所有架构设计的推导起点）</h2>
+      <div class="grid-2" style="font-size:13px">
+        <div class="card" style="margin:0"><strong style="color:var(--primary);font-family:var(--mono)">公理 1 · 无状态函数与有限窗口</strong><p style="margin-top:6px;margin-bottom:0">LLM 推理接口本质上是无状态函数 <code>output = f(system, tools, messages)</code>。每轮请求必须重传完整 <span class="term-chip" data-term="Token">Token</span> 序列，且受显存与注意力复杂度限制，必须满足 <code>input + output ≤ context_window</code>。</p></div>
+        <div class="card" style="margin:0"><strong style="color:var(--green);font-family:var(--mono)">公理 2 · KV-Cache 严格前缀匹配</strong><p style="margin-top:6px;margin-bottom:0">推理引擎通过 <span class="term-chip" data-term="KV-Cache / Prompt Cache">Prompt Cache</span> 复用前 k 个 token 的 Key/Value 矩阵。位置 i 任意 1 个 token 改动，位置 i 及之后的所有缓存立即失效。</p></div>
+        <div class="card" style="margin:0"><strong style="color:var(--amber);font-family:var(--mono)">公理 3 · 工具输出主导上下文膨胀</strong><p style="margin-top:6px;margin-bottom:0">Coding Agent 的 Token 增长主要由 <span class="term-chip" data-term="Tool Output">Tool Output</span>（文件读取、搜索、终端日志）驱动。若无边界截断与外部卸载，窗口会在极少轮次内溢出。</p></div>
+        <div class="card" style="margin:0"><strong style="color:var(--purple);font-family:var(--mono)">公理 4 · 事实存储与模型视图分离</strong><p style="margin-top:6px;margin-bottom:0">发给 LLM 的上下文是有限窗口下的有损投影；底层会话记录必须无损持久化，以支撑回滚、分叉、跨模型重放及跨会话检索。</p></div>
+      </div>
+    </section>
+
+    <section id="glossary" style="margin-bottom:22px">
+      <h2><span class="sec-num">01</span>核心概念精确定义（无歧义术语表）</h2>
+      <div class="grid-3" id="glossaryGrid" style="font-size:12.5px"></div>
+    </section>
+
+    <section id="assembly" class="card">
+      <h2><span class="sec-num">02</span>从公理 2 推导：上下文装配与 Prompt Cache 保护</h2>
+      <div class="box" style="margin-bottom:12px;font-size:13px"><strong>推导：</strong>为最大化前缀命中，① <span class="term-chip" data-term="System Prompt">System Prompt</span> 中的 10 类指令按跨会话不变性从高到低排列，使最易切换的 Agent 提示词位于最末；② 运行中途规则变更时不改写前缀，而是通过 <span class="term-chip" data-term="Epoch">Epoch</span> + <span class="term-chip" data-term="Diff">Diff</span> 将差异以 <code>system</code> 消息追加至对话末尾，直到下次 Compaction 时调用 <code>advanceEpoch()</code> 折叠基线。</div>
+      <h3>2.2 指令 10 层确定性排序（不变性由高到低 · 点击任意层弹窗查看说明与示例）</h3>
+      <div id="layerGrid" class="grid-2" style="margin-bottom:12px;font-family:var(--mono);font-size:12.5px">
+        <button type="button" class="gloss-card layer-btn" data-layer="1" style="display:flex;justify-content:space-between"><span>01. CodeModeInstructions</span><span style="color:var(--green)">全局静态</span></button>
+        <button type="button" class="gloss-card layer-btn" data-layer="2" style="display:flex;justify-content:space-between"><span>02. McpInstructions</span><span style="color:var(--green)">MCP 连接级</span></button>
+        <button type="button" class="gloss-card layer-btn" data-layer="3" style="display:flex;justify-content:space-between"><span>03. ReferenceInstructions</span><span style="color:var(--green)">外部参考索引</span></button>
+        <button type="button" class="gloss-card layer-btn" data-layer="4" style="display:flex;justify-content:space-between"><span>04. SkillInstructions</span><span style="color:var(--green)">可用技能清单</span></button>
+        <button type="button" class="gloss-card layer-btn" data-layer="5" style="display:flex;justify-content:space-between"><span>05. MachineInstructions</span><span style="color:var(--green)">主机环境说明</span></button>
+        <button type="button" class="gloss-card layer-btn" data-layer="6" style="display:flex;justify-content:space-between"><span>06. InstructionDiscovery</span><span style="color:var(--amber)">AGENTS.md / CLAUDE.md</span></button>
+        <button type="button" class="gloss-card layer-btn" data-layer="7" style="display:flex;justify-content:space-between"><span>07. InstructionBuiltIns</span><span style="color:var(--amber)">日期与基础环境</span></button>
+        <button type="button" class="gloss-card layer-btn" data-layer="8" style="display:flex;justify-content:space-between"><span>08. SessionCwdInstructions</span><span style="color:var(--amber)">当前工作目录规则</span></button>
+        <button type="button" class="gloss-card layer-btn" data-layer="9" style="display:flex;justify-content:space-between"><span>09. InstructionEntry</span><span style="color:var(--red)">会话级动态条目</span></button>
+        <button type="button" class="gloss-card layer-btn" data-layer="10" style="display:flex;justify-content:space-between"><span>10. AgentInstructions</span><span style="color:var(--red)">当前 Agent 提示词</span></button>
+      </div>
+      <div class="grid-2" style="margin-bottom:12px;font-size:13px">
+        <div class="box">
+          <strong style="color:var(--primary);font-family:var(--mono)">Phase 1 · select(sessionID) → Selection</strong>
+          <p style="margin:6px 0 4px">确定静态能力与原料（不读历史消息）：</p>
+          <div style="color:var(--muted)">• <code>session</code> / <code>agent</code>：会话元数据与当前 Agent<br />• <code>tools</code>：按权限过滤后的工具快照<br />• <code>instructions</code>：10 个指令源的定义与渲染函数</div>
+        </div>
+        <div class="box">
+          <strong style="color:var(--green);font-family:var(--mono)">Phase 2 · load(selection) → Loaded</strong>
+          <p style="margin:6px 0 4px">解析模型并从 SQLite 投影出活跃视图：</p>
+          <div style="color:var(--muted)">• <code>model</code>：含窗口上限、能力与单价的完整模型对象<br />• <code>initial</code>：用 <code>instructions</code> 渲染当前 Epoch 基线得到的文本<br />• <code>messages</code>：截断至最新有效 Checkpoint 的活跃消息（含中途 Diff）</div>
+        </div>
+      </div>
+      <pre style="margin-bottom:12px">Selection { session, agent, instructions, tools }
+   │   ├── instructions 渲染 Epoch 冻结基线 ──▶ initial  ──▶ LLMRequest.system
+   │   └── instructions 中途变更写 Diff 入库 ──▶ messages ──▶ LLMRequest.messages
+   ▼
+Loaded    { model, initial, messages, tools } ──────────▶ 最终发给大模型的请求</pre>
+      <details class="box" style="margin-bottom:12px;font-size:13px">
+        <summary style="cursor:pointer;font-weight:600;color:var(--primary)">展开具体示例：一次真实请求从 select() 到发给 LLM 的完整数据变化</summary>
+        <p style="margin-top:10px"><strong>已知条件：</strong>会话 <code>sess_01</code>，SQLite 中已有 <code>seq 1..50</code>（其中 <code>seq=40</code> 是 Checkpoint，<code>seq=45</code> 是 <code>AGENTS.md</code> Diff）。用户刚发了一句 <code>"修一下登录 bug"</code>。</p>
+        <pre>// ① 执行 select("sess_01") —— 只确定“有哪些工具和指令源”，还不读历史消息
+Selection = {
+  session:      { id: "sess_01", cwd: "/repo", model: "claude-sonnet-4" },
+  agent:        { id: "build" },
+  tools:        [ read, edit, grep, bash ],
+  instructions: [
+    // 即 10 层有序数组（按不变性由高到低）
+    CodeMode(01), MCP(02), Reference(03), Skills(04), Machine(05),
+    AGENTS.md(06), BuiltIns(07), CWD(08), SessionEntries(09), Agent(10)
+  ]
+}
+
+// ② 中间步骤：InstructionState.prepare(selection.instructions)
+// 检查 AGENTS.md 有无改动；若有改动，在此刻把新 Diff 写入数据库 (seq=51)
+
+// ③ 执行 load(selection) —— 解析模型 + 从数据库投影出真正要发的数据
+Loaded = {
+  model:    { providerID: "anthropic", id: "claude-sonnet-4", limit: 200000 },
+  initial:  [ /* 严格按 01→10 顺序渲染当前 Epoch 冻结基线得到的文本数组 */
+              "Skills: ...", "Instructions from /repo/AGENTS.md: ...", "cwd: /repo", "Agent: build..." ],
+  messages: [ Checkpoint(40), M41..M44, Diff(45), M46..M50, "修一下登录 bug" ],
+  tools:    [ read, edit, grep, bash ]
+}
+
+// ④ 最终发给大模型 API 的 JSON 请求体
+{
+  "model":    "anthropic/claude-sonnet-4",   // ← 来自 Loaded.model
+  "system":   Loaded.initial,                // ← 来自 instructions 渲染的 Epoch 基线
+  "tools":    Loaded.tools,                  // ← 来自 Selection.tools
+  "messages": Loaded.messages                // ← 来自 SQLite 投影的活跃消息（含 Diff）
+}</pre>
+      </details>
+      <details class="box" style="font-size:13px">
+        <summary style="cursor:pointer;font-weight:600;color:var(--primary)">展开完整时间线示例：Epoch、Diff 与 Checkpoint 如何联动</summary>
+        <pre style="margin-top:10px">阶段 1 · Epoch 1 开始 (seq = 0)，AGENTS.md 为 v1：
+  请求序列：[System(v1)] [M1 ... M20]                      ← 整段前缀稳定命中 KV-Cache
+
+阶段 2 · 中途修改规则 (seq = 21)，AGENTS.md 从 v1 改为 v2：
+  请求序列：[System(v1)] [M1 ... M20] [D1(v1→v2)] [M22 ... M50]
+           ▲ 前半段 KV-Cache 100% 保留  ▲ 仅在末尾追加 Diff 通知模型
+
+阶段 3 · 窗口逼近上限 (seq = 51)，写入 Checkpoint 并进入 Epoch 2：
+  请求序列：[System(v2)] [Checkpoint(S1 + M46..M50)] [M52 ...]
+           ▲ advanceEpoch(51) 刷新基线为 v2；旧 Diff D1 (21 &lt; 51) 自动过滤淘汰</pre>
+        <p style="margin-top:8px;margin-bottom:0"><strong>三者职责总结：</strong><strong>Epoch</strong> 负责锁定前缀保缓存，<strong>Diff</strong> 负责在锁定期间把变更追加到末尾，<strong>Checkpoint</strong> 负责在窗口逼近上限时截断历史并顺势开启下一个 Epoch。</p>
+      </details>
+    </section>
+
+    <section id="truncation" class="card">
+      <h2><span class="sec-num">03</span>从公理 3 推导：工具输出边界控制与磁盘卸载</h2>
+      <p style="margin-bottom:0">源码 <code>tool-output.ts</code> 对所有 <span class="term-chip" data-term="Tool Output">Tool Output</span> 施加双上限（默认 <code>MAX_LINES = 2,000</code>、<code>MAX_BYTES = 50 KiB</code>），在 UTF-8 字素安全边界切分，完整输出写入 <code>&lt;data&gt;/tool-output/tool_&lt;id&gt;</code>（保留 7 天，每小时清理），并在截断尾部附加文件路径指针，实现按需读取。</p>
+    </section>
+
+    <section id="compaction" class="card">
+      <h2><span class="sec-num">04</span>从公理 1 &amp; 2 推导：多级压缩引擎（Compaction）</h2>
+      <p>请求大小采用 <code>total = measured + estimated</code>，自动压缩阈值为 <code>ceiling = window - max(⌊window × 0.15⌋, 16,000)</code>。距 Ceiling 不足 60k 且仍在 Prompt Cache TTL 内时，后台 <span class="term-chip" data-term="Fiber">Fiber</span> 复用热缓存提前生成摘要并暂存；撞线时直接替换并在加载时按 <code>[keepID, checkpoint)</code> 动态拼出尾部文本构成 <span class="term-chip" data-term="Checkpoint">Checkpoint</span>（同步压缩默认 15k，后台预摘要上限 40% × ceiling）。支持 <span class="term-chip" data-term="Provider 原生压缩">Provider 原生压缩</span>（跨模型切换时自动回退）。</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+        <button class="btn" data-win="64000">64k</button>
+        <button class="btn" data-win="128000">128k</button>
+        <button class="btn active" data-win="200000">200k</button>
+        <button class="btn" data-win="1000000">1M</button>
+      </div>
+      <div class="grid-2" style="font-size:13px">
+        <div>
+          <div style="display:flex;justify-content:space-between"><span>模型有效输入窗口 (window)</span><strong id="winVal" style="font-family:var(--mono);color:var(--primary)">200,000</strong></div>
+          <input type="range" id="winSlider" min="32000" max="1000000" step="8000" value="200000" style="width:100%" />
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between"><span>当前请求大小 (measured + estimated)</span><strong id="useVal" style="font-family:var(--mono);color:var(--primary)">130,000</strong></div>
+          <input type="range" id="useSlider" min="0" max="220000" step="2000" value="130000" style="width:100%" />
+        </div>
+      </div>
+      <div class="meter">
+        <div class="meter-zone" id="zonePre" style="background:var(--amber)"></div>
+        <div class="meter-zone" id="zoneComp" style="background:var(--red)"></div>
+        <div class="meter-fill" id="meterFill"></div>
+        <div class="meter-mark" id="markPre" style="background:var(--amber)"></div>
+        <div class="meter-mark" id="markCeil" style="background:var(--red)"></div>
+      </div>
+      <div class="box" id="simStatus" style="font-size:13px;margin-bottom:14px"></div>
+
+      <h3>后台预计算（precompute）触发时机与去重</h3>
+      <div class="box" style="font-size:13px;margin-bottom:12px">
+        <p style="margin-bottom:6px"><strong>两个检查时机（<code>runner/llm.ts</code>，共同前提：必须已达 <code>ceiling - 60k</code> 水位线且未超 <code>cache.ttl - 30s</code>，未达水位直接跳过）：</strong>① 每轮主请求发送前（已过水位时后台 Fiber 并行启动）；② 本轮回复结束即将空闲（idle）时（专门接住“发请求前未过线、回复完刚过线”的情况，趁缓存刚写热且用户阅读的空档算完）。</p>
+        <p style="margin-bottom:8px"><strong>单会话去重与切换：</strong>每个会话最多持有 1 份后台任务。只要任务未失败且 <code>keepID</code> 之后的新增尾部 ≤ 预算的 40%，后续触发直接跳过；撞上 Ceiling 时 0 等待切换，若尾部超 40% 则丢弃重算。</p>
+        <details style="margin-top:6px">
+          <summary style="cursor:pointer;font-weight:600;color:var(--primary)">展开完整示例（1M 窗口：后台预摘要 vs. 现场同步压缩）</summary>
+          <pre style="margin-top:8px">// 参数：window = 1M，reserve = 150k (15%)，ceiling = 850k，precomputeAt = 790k (-60k)，tailLimit = 340k (40%)
+// 两者共用同一个 summarize() 函数，区别在于后台预摘要传入 background 参数：
+
+1. 第 80 轮发请求前（总计 795k ≥ 790k，距上轮响应 10s &lt; 4m30s）：
+   →【时机一 · 后台预摘要】调用 summarize(..., background: { messages: M1..M79 })
+     • 不切 15k 尾部，把 M1..M79 全部总结为 S_bg；外层记下 keepID = M80（当前锚点）
+     • 主流程不等待，继续发送 M80 并命中原 KV-Cache
+
+2. 第 80 轮回复完成进入空闲（总计 802k，新增尾部 M80 = 7k ≤ 340k）：
+   →【时机二】检查 precomputed.get(sess)：任务已存在且尾部未超限 → 直接跳过
+
+3. 用户继续聊到第 90 轮（总计 855k ≥ 850k，触发自动压缩）：
+   • 常规情况（命中后台预摘要）：新增尾部 M80..M90 = 55k ≤ 340k
+     → 采用 S_bg + keepID=M80，0 秒切换为 [System] + [S_bg] + [M80..M90 原文]（尾部为等待期自然累积）
+   • 暴涨情况（回退现场同步压缩）：新增尾部 M80..M90 = 360k &gt; 340k
+     → 丢弃 S_bg，调用 summarize()（无 background）现场同步压缩 M1..M90，当场倒数 15k 切出 keepID=M88</pre>
+        </details>
+      </div>
+
+      <h3>4.3 本地结构化摘要真实提示词（<code>compaction.ts L170-245</code>）</h3>
+      <details class="box" style="font-size:13px;margin-bottom:12px">
+        <summary style="cursor:pointer;font-weight:600;color:var(--primary)">展开查看代码中真实使用的摘要提示词（含首次 / 增量更新 / 7 段模板 / NUDGE）</summary>
+        <pre style="margin-top:8px">/* === 1. 首次压缩开头 (buildPrompt(update = false)) === */
+You MUST summarize the conversation above into a structured summary that will be given to another agent to resume the work.
+
+/* === 2. 二次及以后压缩开头 (buildPrompt(update = true)) === */
+Update the existing checkpoint in the conversation above into one consolidated summary.
+Newer history always takes precedence over the existing checkpoint. Preserve previous information unless newer history clearly contradicts, supersedes, resolves, or makes it stale. If something is no longer relevant to continuing the work, you may remove it.
+Incorporate newer requirements, decisions, progress, and context. Reconcile Work State and Next Move: move completed work out of Active, remove resolved blockers and answered questions, and preserve unresolved or pending work.
+Return only the updated Markdown sections. Do not reproduce the `&lt;conversation-checkpoint&gt;`, `&lt;summary&gt;`, or `&lt;recent-context&gt;` wrapper tags from the previous checkpoint.
+
+/* === 3. 共享模板与规则 (SUMMARY_TEMPLATE + SUMMARY_RULES) === */
+Summarize only what the user and the assistant said and did. Leave out instructions and setup the assistant was given rather than told by the user: repository conventions, instruction files such as AGENTS.md, and environment details like the session ID. The next agent receives current versions of all of these separately.
+
+You MUST use this format for your response (you may omit sections that aren't applicable). Do not include the &lt;template&gt; tags in your response.
+&lt;template&gt;
+## Objective
+- [one or two brief sentences describing what the user is trying to accomplish]
+
+## Requirements
+- [constraints, preferences, requirements, and scope boundaries stated by the user, or "(none)"]
+
+## Decisions
+- [decisions already made and why, or "(none)"]
+
+## Work State
+Break the objective into smaller goals and report which are completed, which are being worked on, and which are blocked.
+### Completed
+- [goals that have been completed; otherwise "(none)"]
+
+### Active
+- [goals currently being worked on; otherwise "(none)"]
+
+### Blocked
+- [anything blocking progress, and why; otherwise "(none)"]
+
+## Next Move
+1. [ordered list of next actions, or "(none)"]
+
+## Relevant Files
+List the files and directories, other than the current working directory, that another agent would need to open to continue this work. Include at most 15, most important first. Do not list every file that was read or changed. Include paths outside the current working directory when relevant. If none, write "(none)".
+- `[file or directory path]`: [brief reason it matters]
+
+## Important Context
+- [facts the next agent cannot continue without and cannot easily find on its own; or "(none)"]
+&lt;/template&gt;
+
+Rules:
+- Keep each section concise. Use terse, single-line bullets, not prose paragraphs or nested lists.
+- Prefer short references over detailed restatement. It is fine to leave out information the next agent can recover from the code or the files listed above.
+- Preserve exact file paths, symbols, commands, error strings, URLs, and identifiers.
+- Carry forward only user questions or requests that remain unanswered or require further action. Do not repeat ones that newer history has answered or resolved. Preserve exact wording when carrying one forward.
+- Preserve consequential workflow state, including whether changes are uncommitted, committed, pushed, under review, or merged.
+- Do not mention the summary process or that context was compacted.
+
+Do not continue the task or call tools.
+Return only the structured summary in the requested format. Do not include a preamble, explanation, or other commentary.
+
+/* === 4. 若模型未按模板输出时的重试提醒 (NUDGE) === */
+The previous response did not fill in the required summary template. Do not call tools. Return the summary as text using the exact section headings from the template.</pre>
+      </details>
+
+      <h3>溢出兜底：4 轮目标收缩 [0.85, 0.70, 0.50, 0.35] + 5 级文本降级</h3>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px" id="levelTabs">
+        <button class="btn active" data-lvl="0">L0 · Full</button>
+        <button class="btn" data-lvl="1">L1 · OUTPUTS_CLIPPED</button>
+        <button class="btn" data-lvl="2">L2 · OUTPUTS_REMOVED</button>
+        <button class="btn" data-lvl="3">L3 · USER_ONLY</button>
+        <button class="btn" data-lvl="4">L4 · OMITTED</button>
+      </div>
+      <pre id="shrinkPreview"></pre>
+    </section>
+
+    <section id="memory" class="card">
+      <h2><span class="sec-num">05</span>从公理 4 推导：五层记忆体系与持久化</h2>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>层级</th><th>存储介质</th><th>写入/更新</th><th>召回机制</th><th>源码</th></tr></thead>
+          <tbody>
+            <tr><td><strong>L1 · 工作上下文</strong></td><td><code>LLMRequest</code></td><td>每轮动态组装</td><td>全量随请求发送</td><td><code>session/context.ts</code></td></tr>
+            <tr><td><strong>L2 · 会话事件存储</strong></td><td><span class="term-chip" data-term="SQLite">SQLite</span></td><td>Append-only <code>seq</code> + Blob 哈希去重</td><td>压缩不删库；支撑投影/回滚/分叉/跨模型重放</td><td><code>session/sql.ts</code></td></tr>
+            <tr><td><strong>L3 · 跨会话检索</strong></td><td>SQLite <span class="term-chip" data-term="FTS5 / BM25">FTS5</span></td><td>标题/用户/摘要/助手异步索引</td><td><code>bm25(3.0,2.0,1.5,1.0)</code> + 游标分页</td><td><code>session/search.ts</code></td></tr>
+            <tr><td><strong>L4 · 声明式指令</strong></td><td><code>AGENTS.md</code> / <code>CLAUDE.md</code></td><td>开发者维护 + 文件监听</td><td>启动注入第 6 层 + 中途 Diff 追加</td><td><code>instruction-discovery.ts</code></td></tr>
+            <tr><td><strong>L5 · 自主长期记忆</strong></td><td><code>&lt;data&gt;/memory/&lt;project_id&gt;/</code></td><td>每 24h 汇总 ≤200k 字符，隐藏会话自主维护并提炼 <span class="term-chip" data-term="SKILL.md">SKILL.md</span></td><td>通过 <span class="term-chip" data-term="Reference">Reference</span> 注册路径，按需 <code>grep/read</code></td><td><code>plugin/home-memory.ts</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>各层级具体示例（点击展开）</h3>
+      <div style="display:flex;flex-direction:column;gap:8px;font-size:13px">
+        <details class="box">
+          <summary style="cursor:pointer;font-weight:600;color:var(--primary)">L1 · 工作上下文（LLMRequest）示例：单次推理发送的内存视图</summary>
+          <pre style="margin-top:8px">{
+  "model":    "anthropic/claude-sonnet-4",
+  "system":   [ /* 10 层按不变性排序的当前 Epoch 冻结文本 */ ],
+  "tools":    [ "execute", "read", "edit", "write", "shell" ],
+  "messages": [
+    "Checkpoint(seq=40): &lt;summary&gt;...&lt;/summary&gt; + &lt;recent-context&gt;M36..M39&lt;/recent-context&gt;",
+    "M41..M44", "Diff(seq=45): AGENTS.md 新增 1 条规范", "M46..M50",
+    "User: 帮我给退款接口加上幂等校验"
+  ]
+}</pre>
+        </details>
+        <details class="box">
+          <summary style="cursor:pointer;font-weight:600;color:var(--primary)">L2 · 会话事件存储（SQLite）示例：压缩不删库、分片与 Blob 去重</summary>
+          <pre style="margin-top:8px">// session_message（Append-only，seq=40 压缩后 1..39 完整保留）：
+seq=39  type="assistant"  data={ model: "claude-sonnet-4", tokens: {...} }
+seq=40  type="compaction" data={ status: "completed", summary: "## Objective...", metadata: { keepID: "msg_36" } }
+
+// session_part（助手消息按 ordinal 拆表流式写入）+ blob/blob_ref（图片按内容哈希去重存储）：
+message_id="msg_39" ordinal=0 type="reasoning" | ordinal=1 type="tool" name="edit"
+blob(hash="sha256_9f8a...", mime="image/png", bytes=184320)</pre>
+        </details>
+        <details class="box">
+          <summary style="cursor:pointer;font-weight:600;color:var(--primary)">L3 · 跨会话全文检索（FTS5 + BM25）示例：搜旧会话 → 游标分页精读</summary>
+          <pre style="margin-top:8px">// Step 1：按 bm25(标题3.0, 用户2.0, 摘要1.5, 助手1.0) 搜索定位锚点
+await tools.opencode.session.search({ query: "支付 回调 验签 报错" })
+// → 命中 sess_9a2f，锚点 messageID="msg_104"（前后 120 字片段）
+
+// Step 2：以 msg_104 为中心读前后 7 条（可穿透 Compaction 读旧原话）
+await tools.opencode.session.read({ sessionID: "sess_9a2f", messageID: "msg_104", direction: "around", limit: 7 })
+// → 返回 { older: "msg_101", newer: "msg_107", messages: [msg_101..msg_107] }
+
+// Step 3：用 newer 游标继续往后翻页并查看完整工具入参输出（full: true）
+await tools.opencode.session.read({ sessionID: "sess_9a2f", messageID: "msg_107", direction: "after", limit: 7, full: true })</pre>
+        </details>
+        <details class="box">
+          <summary style="cursor:pointer;font-weight:600;color:var(--primary)">L4 · 声明式项目指令（AGENTS.md / CLAUDE.md）示例：自动发现与中途 Diff</summary>
+          <pre style="margin-top:8px">// 启动注入第 6 层：
+Instructions from: /Users/dev/repo/AGENTS.md
+- 金额字段统一使用整数分（int64），禁止使用 float。
+
+// 会话中途新增规则时，不改 System Prompt，在对话末尾追加 Unified Diff：
+The instructions from /Users/dev/repo/AGENTS.md changed. Here's the diff:
+@@ -1 +1,2 @@
+ - 金额字段统一使用整数分（int64），禁止使用 float。
++- 所有外部 HTTP 调用必须设置 3 秒超时。</pre>
+        </details>
+        <details class="box">
+          <summary style="cursor:pointer;font-weight:600;color:var(--primary)">L5 · 自主长期记忆（HomeMemory）示例：目录布局与 24h 后台维护</summary>
+          <pre style="margin-top:8px">~/.local/share/opencode/memory/&lt;project_id&gt;/
+├── memory/preferences.md       # 用户偏好、纠错与历史决策
+├── docs/                       # 长期文档
+└── scripts/                    # 复用脚本
+~/.config/opencode/project/&lt;project_id&gt;/skills/release-check/SKILL.md  # 自动沉淀并加载的技能
+
+// 每 24h 汇总近期对话（上限 200k 字符）投递给隐藏归档会话 "Memory maintenance"：
+// 自动提炼新偏好、删掉过时记录、合并拆分文件、将高频步骤沉淀为 SKILL.md</pre>
+        </details>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="termBar">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <strong id="termTitle" style="color:var(--primary);font-family:var(--mono)"></strong>
+      <button class="btn" id="termClose">关闭</button>
+    </div>
+    <div id="termType" style="font-size:11.5px;font-family:var(--mono);margin-bottom:4px"></div>
+    <div id="termDesc" style="font-size:12.5px;color:var(--muted)"></div>
+  </div>
+
+  <div id="layerModal" style="position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,0.5)">
+    <div style="width:100%;max-width:680px;max-height:85vh;overflow-y:auto;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 20px;box-shadow:0 12px 32px rgba(0,0,0,0.25);font-size:13px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px">
+        <div>
+          <strong id="layerTitle" style="font-family:var(--mono);font-size:15px;color:var(--primary)"></strong>
+          <div id="layerMeta" style="font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:3px"></div>
+        </div>
+        <button class="btn" id="layerClose">关闭</button>
+      </div>
+      <div style="font-weight:700;margin-bottom:4px">定义与职责</div>
+      <p id="layerDesc" style="margin-bottom:10px"></p>
+      <div style="font-weight:700;margin-bottom:4px">为什么排在这个位置（KV-Cache 依据）</div>
+      <p id="layerWhy" style="margin-bottom:10px"></p>
+      <div style="font-weight:700;margin-bottom:4px">渲染进 System Prompt 的真实输出示例</div>
+      <pre id="layerExample"></pre>
+    </div>
+  </div>
+
+  <script>
+    const themeBtn = document.getElementById("themeToggle");
+    const applyTheme = (t) => { document.documentElement.setAttribute("data-theme", t); themeBtn.textContent = t === "dark" ? "☀️ 亮色" : "🌙 暗色"; };
+    applyTheme(localStorage.getItem("opencode-note-theme") || "light");
+    themeBtn.addEventListener("click", () => { const n = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"; localStorage.setItem("opencode-note-theme", n); applyTheme(n); });
+
+    const GLOSSARY = [
+      { term: "Context / 上下文窗口", meta: "模型推理约束 · 单位：Token", desc: "单次 LLM 推理调用可容纳的最大输入与输出 Token 总容量（如 128k / 200k / 1M），受位置编码与 KV-Cache 显存上限约束。" },
+      { term: "Token", meta: "分词器输出 · 数据形态：整数 ID", desc: "Tokenizer 将文本切分后的最小处理与计费单元。通常 1 个常见中文字符约 1.5~2 tokens，1 个英文词约 1.3 tokens。" },
+      { term: "KV-Cache / Prompt Cache", meta: "推理引擎优化 · 规则：严格前缀匹配", desc: "Transformer Prefill 阶段计算的 Key/Value 注意力张量缓存。前 k 个 token 字节级一致时直接复用，跳过重算并降低输入单价。" },
+      { term: "System Prompt", meta: "请求结构 · 位置：序列最前端", desc: "位于每次请求最开头的系统级指令段，定义行为约束、工具清单、项目规范与环境信息。" },
+      { term: "Tool Output", meta: "Agent 循环 · 角色：tool-result", desc: "模型调用工具后宿主机返回的观测结果，是 Coding Agent 上下文膨胀的主要来源。" },
+      { term: "Compaction", meta: "上下文投影 · 操作：有损降维", desc: "将较早的多轮消息序列压缩为更短表示的过程，仅改变发给模型的视图，不删除持久化原始记录。" },
+      { term: "Checkpoint", meta: "数据节点 · 类型：compaction 消息", desc: "Compaction 写入的边界记录。本地模式包含 7 段结构化 <summary> 与按 [keepID, checkpoint) 动态序列化的 <recent-context>（同步压缩默认 ≤15k，后台预摘要上限 40% × ceiling）。" },
+      { term: "Epoch", meta: "指令状态机 · 字段：epoch_start", desc: "两次 Compaction 之间的生命周期。同一 Epoch 内锁定 System Prompt 基线，确保 KV-Cache 前缀稳定。" },
+      { term: "Diff", meta: "增量同步 · 格式：Unified Diff", desc: "同一 Epoch 内指令源变更时生成的差异补丁，以 system 消息追加至对话末尾，避免破坏前缀缓存。" },
+      { term: "Fiber", meta: "运行时并发 · 框架：Effect-TS", desc: "轻量级协作式并发执行单元，支持结构化中断，用于后台非阻塞预压缩。" },
+      { term: "Provider 原生压缩", meta: "模型协议 · 机制：trigger / endpoint", desc: "厂商服务端压缩接口返回的加密状态块，仅能在生成它的同一 (providerID, modelID) 上重放。" },
+      { term: "SQLite", meta: "持久化引擎 · 本地单文件数据库", desc: "嵌入式关系型数据库，用于无损持久化会话消息、分片、指令状态与去重二进制附件。" },
+      { term: "FTS5 / BM25", meta: "检索引擎 · 倒排索引 + 相关性排序", desc: "SQLite 内置全文搜索引擎（FTS5）与词频/长度归一化相关性算法（BM25），支撑跨会话检索。" },
+      { term: "Reference", meta: "上下文解耦 · 策略：延迟加载", desc: "在系统指令中仅声明外部目录路径与用途，不预加载全文，由模型按需读取。" },
+      { term: "SKILL.md", meta: "过程知识 · 格式：标准 Markdown", desc: "封装高频工作流步骤与约束的技能文件，由 HomeMemory 后台自动沉淀并加载。" }
+    ];
+
+    const grid = document.getElementById("glossaryGrid"), toast = document.getElementById("termBar");
+    const showTerm = (name) => {
+      const f = GLOSSARY.find((g) => g.term.toLowerCase().includes(name.toLowerCase()) || name.toLowerCase().includes(g.term.toLowerCase()));
+      if (!f) return;
+      document.getElementById("termTitle").textContent = f.term;
+      document.getElementById("termType").textContent = f.meta;
+      document.getElementById("termDesc").textContent = f.desc;
+      toast.classList.add("show");
+    };
+    GLOSSARY.forEach((item) => {
+      const b = document.createElement("button");
+      b.className = "gloss-card";
+      b.innerHTML = `<div style="font-weight:700;font-family:var(--mono);color:var(--primary);margin-bottom:3px">${item.term}</div><div style="font-family:var(--mono);font-size:11px;opacity:0.8;margin-bottom:4px">${item.meta}</div><div style="color:var(--muted)">${item.desc}</div>`;
+      b.addEventListener("click", () => showTerm(item.term));
+      grid.appendChild(b);
+    });
+    document.addEventListener("click", (e) => { const c = e.target.closest(".term-chip"); if (c) showTerm(c.dataset.term); });
+    document.getElementById("termClose").addEventListener("click", () => toast.classList.remove("show"));
+
+    const INSTRUCTION_LAYERS = {
+      1: { title: "01. CodeModeInstructions", meta: "源码：packages/core/src/codemode/instructions.ts · 不变性：最高（全局静态）", desc: "启用 Code Mode 时，列出必须在 execute 工具中通过 JS 调用的工具签名及 search(...) 查找说明。", why: "全局工具编排机制跨会话几乎不变，放第 1 位可最大化 KV-Cache 复用。", example: "# Code Mode\nThe tools listed below cannot be called directly: they only work as JavaScript inside the `execute` tool.\n\n## Code Mode tools (call only inside `execute`)\n- github.list_prs(owner, repo): List pull requests" },
+      2: { title: "02. McpInstructions", meta: "源码：packages/core/src/mcp/instructions.ts · 不变性：高（MCP 连接级）", desc: "汇总已连接 MCP Server 在握手阶段返回的服务级使用说明。", why: "MCP 配置通常在全局或长期工作区固定，变化频率极低。", example: "Instructions from MCP server \"postgres\":\n- Always run EXPLAIN before heavy SELECT queries.\n- Never execute DDL statements without confirmation." },
+      3: { title: "03. ReferenceInstructions", meta: "源码：packages/core/src/reference/instructions.ts · 不变性：高（外部参考索引）", desc: "以延迟加载方式声明可供按需查阅的本地目录清单（如 HomeMemory 长期记忆目录）。", why: "仅暴露路径与用途摘要，不内联文件内容，跨会话高度稳定。", example: "Project references provide additional directories that can be accessed when relevant.\n<available_references>\n  <reference>\n    <name>memory</name>\n    <path>~/.local/share/opencode/memory/proj_abc</path>\n    <description>Your own long-term workspace across sessions (memory/, docs/, scripts/).</description>\n  </reference>\n</available_references>" },
+      4: { title: "04. SkillInstructions", meta: "源码：packages/core/src/skill/instructions.ts · 不变性：高（权限过滤后的技能目录）", desc: "列出当前 Permission Policy 允许访问的 SKILL.md 技能清单与路径。", why: "全局与项目技能清单在会话期间很少增删，排在靠前位置利于缓存命中。", example: "<available_skills>\n  <skill name=\"deploy-staging\" path=\".opencode/skills/deploy-staging/SKILL.md\">\n    Build and deploy the service to staging environment.\n  </skill>\n</available_skills>" },
+      5: { title: "05. MachineInstructions", meta: "源码：packages/core/src/machine/instructions.ts · 不变性：高（主机环境级）", desc: "描述宿主机或已配对远程机器（paired machines）的拓扑与路径访问格式。", why: "机器绑定属于基础设施层信息，单次会话内几乎不变。", example: "Available paired machines:\n- build-box (linux/amd64): Use machine prefix \"build-box:/path\" to access files." },
+      6: { title: "06. InstructionDiscovery", meta: "源码：packages/core/src/instruction-discovery.ts · 不变性：中（项目规则级）", desc: "自动发现并加载全局 ~/.config/opencode/AGENTS.md 及项目目录链上的 AGENTS.md（无则回退 CLAUDE.md）。", why: "按项目不同而异，且开发过程中可能被编辑（编辑时同一 Epoch 内用 Diff 追加）。", example: "Instructions from: /Users/dev/repo/AGENTS.md\n- Use Bun instead of Node for scripts.\n- Run `bun test` before finishing any code edit." },
+      7: { title: "07. InstructionBuiltIns", meta: "源码：packages/core/src/instructions/builtins.ts · 不变性：中（按天/目录变）", desc: "注入当前日期（core/date）与基础环境信息（工作目录、项目根目录、是否 Git 仓库、OS 平台、临时目录）。", why: "日期按天变化、目录按项目变化，排在跨天/跨项目共享的前 6 层之后。", example: "Today's date: Mon Dec 07 2026\n\nHere is some useful information about the environment you are running in:\n- Working directory: /Users/dev/repo\n- Is git repository: yes\n- Platform: darwin" },
+      8: { title: "08. SessionCwdInstructions", meta: "源码：packages/core/src/session/cwd-instructions.ts · 不变性：中低（随 cd 变化）", desc: "当会话 cd 进入未被第 6 层覆盖的子目录时，加载该子目录的 AGENTS.md / CLAUDE.md（>512 KiB 跳过）。", why: "单次会话内可能频繁切换子目录，排在内置环境之后以缩小缓存失效范围。", example: "Instructions from: /Users/dev/repo/packages/billing/AGENTS.md\n- All monetary values must use integer cents, never floating point." },
+      9: { title: "09. InstructionEntry", meta: "源码：packages/core/src/session/instruction-entry.ts · 不变性：低（单会话独有）", desc: "读取 SQLite instruction_entry 表中仅针对当前 sessionID 写入的动态指令（由插件或工作流注入）。", why: "每个会话独有，无法跨会话共享缓存，必须放在尾部区域。", example: "[session instruction key=\"plan/mode\"]\nCurrent session is in read-only planning mode. Do not modify source files until approved." },
+      10: { title: "10. AgentInstructions", meta: "源码：packages/core/src/instructions/agent.ts · 不变性：最低（切换即变）", desc: "注入当前选定 Agent（如 build / plan / explore）的角色提示词；切换时自动生成退出声明 + 新激活指令。", why: "用户最常在会话中切换 Agent。放第 10 层末尾，切换时前 1~9 层缓存完全不受影响。", example: "You are the plan agent. Follow these instructions while you are the plan agent:\n\nAnalyze the codebase and produce a step-by-step implementation plan without editing files." }
+    };
+    const lModal = document.getElementById("layerModal");
+    const openLayer = (id) => {
+      const d = INSTRUCTION_LAYERS[id]; if (!d) return;
+      document.getElementById("layerTitle").textContent = d.title;
+      document.getElementById("layerMeta").textContent = d.meta;
+      document.getElementById("layerDesc").textContent = d.desc;
+      document.getElementById("layerWhy").textContent = d.why;
+      document.getElementById("layerExample").textContent = d.example;
+      lModal.style.display = "flex";
+    };
+    const closeLayer = () => { lModal.style.display = "none"; };
+    document.getElementById("layerGrid").addEventListener("click", (e) => { const b = e.target.closest(".layer-btn"); if (b) openLayer(b.dataset.layer); });
+    document.getElementById("layerClose").addEventListener("click", closeLayer);
+    lModal.addEventListener("click", (e) => { if (e.target === lModal) closeLayer(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLayer(); });
+
+    const winSlider = document.getElementById("winSlider"), useSlider = document.getElementById("useSlider");
+    const fmtK = (n) => (n >= 1000 ? `${Math.round(n / 1000)}k` : `${n}`);
+    const updateSim = () => {
+      const win = Number(winSlider.value);
+      useSlider.max = Math.round(win * 1.1);
+      if (Number(useSlider.value) > Number(useSlider.max)) useSlider.value = useSlider.max;
+      const used = Number(useSlider.value);
+      const reserve = Math.max(Math.floor(win * 0.15), win >= 32000 ? 16000 : 0);
+      const ceiling = win - reserve;
+      const lead = Math.min(60000, ceiling / 2);
+      const preAt = Math.max(0, ceiling - lead);
+      document.getElementById("winVal").textContent = `${win.toLocaleString("en-US")} tokens`;
+      document.getElementById("useVal").textContent = `${used.toLocaleString("en-US")} tokens`;
+      const pctPre = (preAt / win) * 100, pctCeil = (ceiling / win) * 100, pctUsed = Math.min(100, (used / win) * 100);
+      document.getElementById("zonePre").style.cssText = `background:var(--amber);left:${pctPre}%;width:${pctCeil - pctPre}%`;
+      document.getElementById("zoneComp").style.cssText = `background:var(--red);left:${pctCeil}%;width:${100 - pctCeil}%`;
+      document.getElementById("markPre").style.left = `${pctPre}%`;
+      document.getElementById("markCeil").style.left = `${pctCeil}%`;
+      const fill = document.getElementById("meterFill");
+      fill.style.width = `${pctUsed}%`;
+      fill.textContent = pctUsed > 14 ? `${Math.round((used / win) * 100)}%` : "";
+      const st = document.getElementById("simStatus");
+      if (used > win) { fill.style.background = "var(--red)"; st.innerHTML = `<strong style="color:var(--red)">Overflow（&gt; ${fmtK(win)}）</strong>：超出模型窗口上限被 Provider 拒绝，按 [0.85, 0.70, 0.50, 0.35] 迭代收缩并进入 5 级文本降级。`; }
+      else if (used >= ceiling) { fill.style.background = "var(--red)"; st.innerHTML = `<strong style="color:var(--red)">Auto-Compaction（≥ ${fmtK(ceiling)}）</strong>：剩余 ${fmtK(reserve)} 为输出与摘要缓冲。若有可用后台预计算且尾部 ≤ 40% 预算则立即替换。`; }
+      else if (used >= preAt) { fill.style.background = "var(--amber)"; st.innerHTML = `<strong style="color:var(--amber)">Background Precompute（${fmtK(preAt)} ~ ${fmtK(ceiling)}）</strong>：若缓存未过期，后台 Fiber 复用热缓存生成摘要并暂存，保持当前前缀不变。`; }
+      else { fill.style.background = "var(--green)"; st.innerHTML = `<strong style="color:var(--green)">Normal（&lt; ${fmtK(preAt)}）</strong>：未触发阈值，前缀完整命中 KV-Cache。`; }
+    };
+    winSlider.addEventListener("input", updateSim);
+    useSlider.addEventListener("input", updateSim);
+    document.querySelectorAll("[data-win]").forEach((b) => b.addEventListener("click", () => {
+      winSlider.value = b.dataset.win; useSlider.value = Math.round(Number(b.dataset.win) * 0.68);
+      document.querySelectorAll("[data-win]").forEach((x) => x.classList.remove("active")); b.classList.add("active"); updateSim();
+    }));
+    updateSim();
+
+    const samples = {
+      0: `// Level 0 (Full)：保留完整用户消息、工具调用入参、工具输出与助手文本\n[User]: 排查 compaction.ts 中的状态清理逻辑\n[Assistant tool call]: read({"path":"packages/core/src/session/compaction.ts","limit":400})\n[Tool result]: ... (完整 18,400 字符输出保留) ...\n[Assistant]: precomputed Map 需在历史变更时中断旧 Fiber...`,
+      1: `// Level 1 (OUTPUTS_CLIPPED)：工具输出首尾截断至 2,000 字符\n[User]: 排查 compaction.ts 中的状态清理逻辑\n[Assistant tool call]: read({"path":"packages/core/src/session/compaction.ts","limit":400})\n[Tool result]: ...前 1,000 字符...\n[… 16400 characters omitted …]\n...后 1,000 字符...\n[Assistant]: precomputed Map 需在历史变更时中断旧 Fiber...`,
+      2: `// Level 2 (OUTPUTS_REMOVED)：移除工具输出，入参超 2,000 字符同样截断\n[User]: 排查 compaction.ts 中的状态清理逻辑\n[Assistant tool call]: read({"path":"packages/core/src/session/compaction.ts","limit":400})\n[Tool result omitted]\n[Assistant]: precomputed Map 需在历史变更时中断旧 Fiber...`,
+      3: `// Level 3 (USER_ONLY)：仅保留用户文本（超 2,000 字符截断）\n[User]: 排查 compaction.ts 中的状态清理逻辑`,
+      4: `// Level 4 (OMITTED)：整轮对话移除，顶部汇总计数（最新一轮永不移除）\n[1 older exchange omitted]`
+    };
+    const prev = document.getElementById("shrinkPreview");
+    prev.textContent = samples[0];
+    document.getElementById("levelTabs").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-lvl]"); if (!b) return;
+      document.querySelectorAll("#levelTabs .btn").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active"); prev.textContent = samples[b.dataset.lvl];
+    });
+  </script>
+</body>
+</html>
