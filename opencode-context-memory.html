@@ -93,6 +93,15 @@
         <p><strong style="color:var(--text)">第三是「事实与视图彻底解耦（Event Log vs. Projection）」</strong>，底层 SQLite 永远无损保存全量不可变事件，而发给模型的只是面向当前窗口与当前模型的有损投影——压缩不删原件，只通过结构化 Checkpoint 做状态对账以对抗多轮压缩的熵增，同时在跨模型回退和同级优先的渐进降级上做好确定性兜底。</p>
         <p style="margin-bottom:0">最终在<strong style="color:var(--text)">成本、延迟与推理质量</strong>三者之间取得最优平衡。</p>
       </div>
+      <details class="box" style="margin-top:12px;font-size:13.5px;color:var(--muted);line-height:1.75">
+        <summary style="cursor:pointer;font-weight:600;color:var(--primary)">展开：延伸实践（OpenCode 通用底座 + 业务二次改造）</summary>
+        <div style="margin-top:10px">
+          <p>上下文管理的本质不是拼接聊天记录，而是为无状态的 LLM 维护一份<strong style="color:var(--text)">高信噪比的实时工作状态</strong>。OpenCode 底层贯穿了三条通用哲学：<strong style="color:var(--text)">第一是前缀稳定优先</strong>，指令按不变性排序、用 Epoch + Diff 和 TTL 内后台预压缩保护 KV-Cache；<strong style="color:var(--text)">第二是索引优于内联</strong>，大工具输出落盘留指针、工具收口到 <code>execute</code> 沙箱、记忆和历史会话按需召回；<strong style="color:var(--text)">第三是事实与视图解耦</strong>，SQLite 无损存全量事件，发给模型的只是结构化 Checkpoint 投影，并做好跨模型回退和渐进降级。</p>
+          <p>但这套通用能力对我来说只是<strong style="color:var(--text)">托底</strong>。在真实业务落地时，我围绕“高信噪比”在 OpenCode 之上做了两层更深的改造：</p>
+          <p><strong style="color:var(--text)">第一，把业务知识库升级成动态长期记忆。</strong> 我建了业务文档库，把 <code>RAG</code>（语义召回）和 <code>grep</code>（精确召回）封装成统一检索函数挂进 <code>execute</code> 供 Agent 按需调用；同时参考 Anthropic 的实践搭了异步 <strong style="color:var(--text)">Dream 机制</strong>——定期复盘执行轨迹，深入代码和文档追踪未决问题、沉淀已解决问题的根因与方案，反哺回文档库，形成跨会话的记忆闭环。</p>
+          <p style="margin-bottom:0"><strong style="color:var(--text)">第二，从单会话压缩升级为多阶段上下文隔离。</strong> 大型需求从评审到灰度不可能靠单个会话硬扛，压缩再好也会发生细节污染。我参考 dsh 的 "superagent" 思路，把研发拆成<strong style="color:var(--text)">需求、方案、开发、测试、灰度</strong>五个独立会话阶段，由总 Agent 编排流转，阶段间的交付物直接沉淀在已有的需求系统、iWiki、Git 和发布系统里。这样既避免了实现细节污染总 Agent 的上下文，又在阶段边界设立了清晰的 <code>human-in-the-loop</code> 确认点——<strong style="color:var(--text)">用明确的工程边界隔离噪音，反而极大拓宽了每个阶段 Agent 的施展空间。</strong></p>
+        </div>
+      </details>
     </div>
 
     <section id="axioms" style="margin-bottom:22px">
