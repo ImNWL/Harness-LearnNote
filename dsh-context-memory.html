@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DSH vs. OpenCode：上下文管理与记忆机制差异对比</title>
+  <style>
+    :root {
+      --bg: #f8fafc; --surface: #ffffff; --surface-2: #f1f5f9;
+      --border: #e2e8f0; --text: #0f172a; --muted: #475569;
+      --primary: #2563eb; --green: #059669; --amber: #d97706; --red: #dc2626; --purple: #7c3aed;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120; --surface: #111827; --surface-2: #1e293b;
+      --border: #1f2937; --text: #f1f5f9; --muted: #94a3b8;
+      --primary: #60a5fa; --green: #34d399; --amber: #fbbf24; --red: #f87171; --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.65; font-size: 14px; }
+    .container { max-width: 1060px; margin: 0 auto; padding: 18px 16px 80px; }
+    nav {
+      position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--border);
+      padding: 10px 0; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .nav-links { display: flex; gap: 6px; overflow-x: auto; }
+    .nav-links a {
+      text-decoration: none; color: var(--muted); font-size: 12.5px; padding: 5px 10px;
+      border-radius: 6px; border: 1px solid var(--border); background: var(--surface); white-space: nowrap;
+    }
+    .nav-links a:hover { border-color: var(--primary); color: var(--primary); }
+    .theme-btn { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 6px; padding: 5px 10px; font-size: 12px; cursor: pointer; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-bottom: 18px; }
+    .box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    h1 { font-size: 23px; margin: 6px 0 8px; }
+    h2 { font-size: 18px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+    h3 { font-size: 14.5px; margin: 14px 0 8px; }
+    p { color: var(--muted); margin-bottom: 8px; }
+    .sec-num { font-family: var(--mono); font-size: 12px; padding: 2px 7px; border-radius: 5px; background: var(--surface-2); border: 1px solid var(--border); color: var(--primary); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .gloss-card {
+      text-align: left; cursor: pointer; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; transition: border-color 0.15s; color: var(--text);
+    }
+    .gloss-card:hover { border-color: var(--primary); }
+    code { font-family: var(--mono); font-size: 0.87em; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+    pre { font-family: var(--mono); font-size: 12.2px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 11px 12px; overflow-x: auto; white-space: pre-wrap; color: var(--text); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--surface-2); }
+    .btn { border: 1px solid var(--border); background: var(--surface-2); color: var(--text); padding: 5px 10px; border-radius: 6px; font-size: 12px; font-family: var(--mono); cursor: pointer; }
+    .btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .badge { display: inline-block; font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-radius: 4px; font-weight: 600; vertical-align: middle; white-space: nowrap; }
+    .b-on { background: rgba(5,150,105,0.14); color: var(--green); }
+    .b-off { background: rgba(100,116,139,0.18); color: var(--muted); }
+    .b-no { background: rgba(220,38,38,0.14); color: var(--red); }
+    ul { padding-left: 18px; color: var(--muted); }
+    li { margin-bottom: 5px; }
+    @media (max-width: 820px) { .grid-2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav>
+      <div class="nav-links">
+        <a href="#overview">00 全景差异总表</a>
+        <a href="#prompt">01 命名段落 vs 10层Epoch</a>
+        <a href="#spill">02 Spill/PTC 差异</a>
+        <a href="#compaction">03 压缩引擎差异</a>
+        <a href="#memory">04 持久化与记忆差异</a>
+      </div>
+      <button class="theme-btn" id="themeToggle">🌙 暗色</button>
+    </nav>
+
+    <div class="card" id="overview">
+      <div style="font-family:var(--mono);font-size:12px;color:var(--primary);font-weight:700">Delta View · Harness-DeepseekHarness (DSH) vs. Harness-OpenCode · 默认状态以 base/cordis.patch.yml 为准</div>
+      <h1>DSH vs. OpenCode：上下文管理与记忆机制差异对比</h1>
+      <p>两者共享相同的底层公理（Append-Only 保 KV-Cache、大输出落盘、摘要复用热缓存、事件日志与模型视图解耦），本文跳过重合原理，<strong>只讲工程差异，并明确标注 DSH 各插件在基础包中的默认开启/关闭状态</strong>。</p>
+      <div style="overflow-x:auto;margin-top:10px">
+        <table>
+          <thead><tr><th style="width:16%">维度</th><th style="width:12%">DSH 默认状态</th><th style="width:35%">OpenCode</th><th style="width:37%">DeepSeek Harness（DSH）</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>System Prompt 排序</strong></td>
+              <td><span class="badge b-on">默认开启</span></td>
+              <td>写死 <strong>10 层</strong>固定槽位（按不变性由高到低）</td>
+              <td>开放注册：预留 <strong>35 个 <code>SECTION_ORDERS</code> + 7 个 <code>CONTEXT_ORDERS</code></strong>（按 <code>order</code> + <code>name</code> 排序）</td>
+            </tr>
+            <tr>
+              <td><strong>中途变更保缓存</strong></td>
+              <td><span class="badge b-on">默认开启</span></td>
+              <td><code>Epoch + Unified Diff</code>（发 diff 补丁），压缩时 <code>advanceEpoch()</code></td>
+              <td>命名段落状态机（重发变更段落全文 / 退役通知），<code>compaction/summary</code> 置 <code>needsRebuild=true</code> 折叠</td>
+            </tr>
+            <tr>
+              <td><strong>时间上下文</strong></td>
+              <td><span class="badge b-off">默认关闭</span></td>
+              <td>日期内置于第 7 层 System Prompt</td>
+              <td><code>time-context</code> 移出 System Prompt 以 <code>user/message</code> 追加（base 包未默认挂载，按需启用）</td>
+            </tr>
+            <tr>
+              <td><strong>工具输出截断</strong></td>
+              <td><span class="badge b-on">默认开启</span></td>
+              <td>行/字节双上限（2000 行 / 50 KiB）+ 落盘 7 天清理</td>
+              <td><code>spill-policy</code>（<code>maxInlineTokens: 12500</code> <strong>图文共享 Token 预算</strong>）+ 启动清扫历史目录</td>
+            </tr>
+            <tr>
+              <td><strong>代码沙箱收口</strong></td>
+              <td><span class="badge b-off">默认关闭</span></td>
+              <td><code>execute</code> 沙箱收口海量工具</td>
+              <td><code>tool-executor-ptc</code> <strong>默认 <code>disabled: true</code></strong>（默认走原生工具调用）；开启后程序内拿完整值、仅日志副本截断</td>
+            </tr>
+            <tr>
+              <td><strong>Tool Result Pruner</strong></td>
+              <td><span class="badge b-on">默认开启</span></td>
+              <td>无此独立阶段（溢出时走 L0~L4 降级）</td>
+              <td>压前先零模型调用剪掉 &gt;8192 码点的旧工具结果（4096 头 + 1024 尾）；已降压则跳过摘要（可配置关闭）</td>
+            </tr>
+            <tr>
+              <td><strong>Image Offload</strong></td>
+              <td><span class="badge b-on">默认开启</span></td>
+              <td>无独立图片卸载恢复阶段</td>
+              <td>图片张数/总字节超限时自动把旧图换为只读路径文本并重试，不占常规重试额度</td>
+            </tr>
+            <tr>
+              <td><strong>切模型前置压缩</strong></td>
+              <td><span class="badge b-on">默认开启</span></td>
+              <td>跨模型切换时仅回退原生压缩状态</td>
+              <td>内置于 <code>compaction-basic</code>（<code>auto: true</code>）：大窗口切小窗口前先用<strong>旧模型</strong>预压，失败则拒绝切换</td>
+            </tr>
+            <tr>
+              <td><strong>后台预压缩 / 原生压缩 / L0~L4</strong></td>
+              <td><span class="badge b-no">DSH 未实现</span></td>
+              <td>TTL 内后台 Fiber 预摘要 + Provider 原生压缩 + 4 轮收缩 5 级降级</td>
+              <td>全程同步触发；无原生压缩端点；溢出靠 Pruner + Image Offload + 重试兜底</td>
+            </tr>
+            <tr>
+              <td><strong>跨会话检索 (L3)</strong></td>
+              <td><span class="badge b-off">默认关闭</span></td>
+              <td>SQLite FTS5 + BM25 加权 + <strong>游标分页</strong>精读</td>
+              <td><code>session-query-sqlite</code> 默认 <code>openAt: never</code>，<code>tool-session-query</code> 为实验包默认不挂载；开启后强制 <code>cwd</code> 隔离且<strong>无游标</strong></td>
+            </tr>
+            <tr>
+              <td><strong>长期记忆 (L5)</strong></td>
+              <td><span class="badge b-off">默认关闭</span></td>
+              <td>内置 <code>HomeMemory</code>（24h 隐藏会话整理 + 自动提炼 <code>SKILL.md</code>）</td>
+              <td><code>dsh-skill</code> 加载器 <span class="badge b-on">默认开启</span>；长期记忆内核不内置，通过 <code>--patch</code> 外接 MCP（Memorix / Engram）</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <section id="prompt" class="card">
+      <h2><span class="sec-num">01</span>System Prompt 与中途变更：35+7 命名段落 vs. 10 层 Epoch+Diff</h2>
+      <div class="grid-2" style="font-size:13px;margin-bottom:12px">
+        <div class="box">
+          <strong style="color:var(--primary)">OpenCode：固定 10 层 + Unified Diff</strong>
+          <ul style="margin-top:6px">
+            <li>10 层槽位写死，按跨会话不变性排序。</li>
+            <li>中途变更算 <code>v1 → v2</code> 的 <strong>Unified Diff</strong> 追加到末尾，最省 Token。</li>
+            <li>Compaction 时显式调用 <code>advanceEpoch()</code> 折叠基线。</li>
+          </ul>
+        </div>
+        <div class="box">
+          <strong style="color:var(--green)">DSH：命名段落状态机 + <code>needsRebuild</code></strong> <span class="badge b-on">默认开启</span>
+          <ul style="margin-top:6px">
+            <li>插件按需注册命名段落，不算文本 diff：<strong>变更重发该段落全文，卸载发退役通知</strong>（模型无需脑补 apply diff）。</li>
+            <li>不支持中途 system role 的模型，由 adapter 自动转为 <code>&lt;system-reminder&gt;</code> user 消息。</li>
+            <li><code>systemSections</code> 投影监听 <code>compaction/summary</code> 自动置 <code>needsRebuild=true</code>，下轮请求前顺势折叠成干净新头部。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>DSH 预留的 35 个 <code>SECTION_ORDERS</code> + 7 个 <code>CONTEXT_ORDERS</code>（点击查看槽位与 KV-Cache 排序依据）</h3>
+      <div id="layerGrid" class="grid-2" style="margin-bottom:12px;font-family:var(--mono);font-size:12.5px">
+        <button type="button" class="gloss-card layer-btn" data-layer="1" style="display:flex;justify-content:space-between;align-items:center"><span>01. 身份与全局策略 (-1000 ~ 900)</span><span style="color:var(--green)">6 槽 · 极稳</span></button>
+        <button type="button" class="gloss-card layer-btn" data-layer="2" style="display:flex;justify-content:space-between;align-items:center"><span>02. 内置工具使用指导 (1000 ~ 3000)</span><span style="color:var(--green)">22 槽 · 按需挂载</span></button>
+        <button type="button" class="gloss-card layer-btn" data-layer="3" style="display:flex;justify-content:space-between;align-items:center"><span>03. 外部集成与 PTC SDK (3100 ~ 5000)</span><span style="color:var(--amber)">2 槽 · 连接级</span></button>
+        <button type="button" class="gloss-card layer-btn" data-layer="4" style="display:flex;justify-content:space-between;align-items:center"><span>04. 输出格式约束 (9000 ~ 9900)</span><span style="color:var(--amber)">2 槽 · 任务级</span></button>
+        <button type="button" class="gloss-card layer-btn" data-layer="5" style="display:flex;justify-content:space-between;align-items:center"><span>05. 本机环境与后缀 (10000 ~ 10200)</span><span style="color:var(--red)">3 槽 · 易变靠后</span></button>
+        <button type="button" class="gloss-card layer-btn" data-layer="6" style="display:flex;justify-content:space-between;align-items:center"><span>06. 运行时快照 CONTEXT_ORDERS</span><span style="color:var(--purple)">7 槽 · 移出 System</span></button>
+      </div>
+
+      <details class="box" style="font-size:13px">
+        <summary style="cursor:pointer;font-weight:600;color:var(--primary)">展开：DSH 中途变更 → 退役通知 → needsRebuild 折叠时间线</summary>
+        <pre style="margin-top:8px">第 1 轮（开局，小本本：{ identity: v1, tool:bash: v1, skill:deploy: v1 }, needsRebuild=false）：
+  [system #0]: (identity) ... | (tool:bash) ... | (skill:deploy v1) ...
+  [user #1] .. [assistant #2]                                   ← 整段前缀命中 KV-Cache
+
+第 3 轮（中途变化：skill:deploy 升级 v2，tool:bash 插件被卸载）：
+  [system #0]: (不动！前缀缓存 100% 保留)
+  [user #1] .. [assistant #3]
+  [system #4]: ← assembleSystemAdmission() 返回 kind="append"
+               - (skill:deploy) 发布前必须跑单测和 lint...       ← 变更段落重发全文
+               - (tool:bash)    [退役通知：bash 工具不再可用]     ← 卸载段落发退役通知
+
+第 20 轮（触发 Compaction，日志写入 compaction/summary → needsRebuild=true）：
+  [system #21 (reset=true)]: ← kind="rebuild" 大扫除，踢掉 v1 与已退役段落
+               - (identity) ... | (skill:deploy v2) ...
+  [user #22 (Checkpoint)]: &lt;compacted-summary&gt;...&lt;/compacted-summary&gt;</pre>
+      </details>
+      <p style="margin-top:8px;margin-bottom:0;font-size:13px"><strong>动态上下文差异</strong>：OpenCode 把日期放进第 7 层 System Prompt、靠文件监听 <code>AGENTS.md</code> 写 Diff；DSH 把时间（<code>time-context</code> <span class="badge b-off">默认关闭</span>，按需挂载）和 <code>AGENTS.md</code>（<code>agent-instructions</code> <span class="badge b-on">默认开启</span>，双链独立字节预算 + <code>read/write/edit</code> 触及子目录时触发）全部移出 System Prompt，作为独立 <code>user/message</code> 追加到末尾。</p>
+    </section>
+
+    <section id="spill" class="card">
+      <h2><span class="sec-num">02</span>工具输出边界与沙箱：Token 级图文 Spill + PTC vs. 行/字节上限 + execute</h2>
+      <div class="grid-2" style="font-size:13px">
+        <div class="box">
+          <strong style="color:var(--amber)">Spill 截断策略（<code>spill-policy</code> + <code>spill-local</code>）</strong> <span class="badge b-on">默认开启</span>
+          <ul style="margin-top:6px">
+            <li>OpenCode 按固定 <code>2000 行 / 50 KiB</code> 截断，仅管纯文本；DSH 默认以 <code>maxInlineTokens: 12500</code> 按<strong>图文共享估算 Token 预算</strong>统一计价，文本首尾各留一半，图片按张完整保留或省略。</li>
+            <li>图片不拷贝进落盘文本，仅在对应位置写只读附件路径，模型可按需 <code>read_image</code>。</li>
+            <li>清理时机不同：OpenCode 每小时定时清理 7 天前文件；DSH 在进程启动时由 <code>spill-local/cleanup.ts</code> 自动清扫历史残留目录。</li>
+          </ul>
+        </div>
+        <div class="box">
+          <strong style="color:var(--primary)">PTC（<code>tool-executor-ptc</code>）</strong> <span class="badge b-off">默认关闭</span>
+          <ul style="margin-top:6px">
+            <li>对应 OpenCode 的 <code>execute</code> 沙箱；DSH 基础包中 <code>tool-executor-ptc</code> 显式设为 <code>disabled: true</code>（默认走 <code>tool-executor-native</code> 原生工具调用），需显式开启。</li>
+            <li><strong>关键分离</strong>：开启后，PTC 程序内部永远拿到<strong>完整未截断</strong>的规范返回值（避免截断破坏脚本逻辑）；只有转发给模型看的调度日志副本才走 <code>spill-policy</code> 异步截断。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="compaction" class="card">
+      <h2><span class="sec-num">03</span>压缩引擎核心差异：三段同步降压 vs. 后台预计算 + 5 级降级</h2>
+      <div class="grid-2" style="font-size:13px;margin-bottom:12px">
+        <div class="box">
+          <strong style="color:var(--green)">➕ DSH 多出来的 4 个机制（全部默认开启）</strong>
+          <ul style="margin-top:6px">
+            <li><strong>Stage 1 · Tool Result Pruner</strong> <span class="badge b-on">默认开启</span>（可配置关闭，零模型调用）：压力触线先剪掉 &gt;8,192 码点的旧工具结果（4096 头 + 1024 尾）；已掉回阈值以下则跳过 LLM 摘要。</li>
+            <li><strong>Stage 2 · Image Offload</strong> <span class="badge b-on">默认开启</span>：图片张数/总字节超限报 <code>IMAGE_OFFLOAD_REQUIRED</code> 时，将旧图换为只读路径文本并立即重试，不占常规重试额度。</li>
+            <li><strong>切模型前置压缩（<code>agent/request</code>）</strong> <span class="badge b-on">默认开启</span>：内置于 <code>compaction-basic</code>（<code>auto: true</code>），大窗口切小窗口前先用<strong>旧模型</strong>压完再切，失败则拒绝切换。</li>
+            <li><strong>崩溃安全锁括号</strong> <span class="badge b-on">默认开启</span>：全程由 <code>compaction/start</code> 与 <code>compaction/end</code> 包裹，崩溃恢复可精确识别遗留锁。</li>
+          </ul>
+        </div>
+        <div class="box">
+          <strong style="color:var(--red)">➖ OpenCode 有但 DSH 未实现的 4 个机制</strong>
+          <ul style="margin-top:6px">
+            <li><strong>后台预计算（precompute）</strong>：DSH 没有在 Cache TTL 内后台 Fiber 提前算摘要、撞线 0 等待切换的机制，全程同步阻塞压缩。</li>
+            <li><strong>Provider 原生压缩</strong>：DSH 不调用厂商服务端压缩端点（仅支持通过 seam 外挂自定义后端）。</li>
+            <li><strong>4 轮收缩 + 5 级文本降级（L0~L4）</strong>：DSH 极端溢出靠 Pruner + Image Offload + <code>maxOverflowRetries</code> 重试 + <code>compaction/summary-error</code> waterfall 恢复。</li>
+            <li><strong>NUDGE 模板校验重试</strong>：DSH 有 8 段固定模板 + 增量合并，但未做格式不合规时的 NUDGE 二次催促。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="box" style="margin-bottom:12px;font-size:13px;border-left:3px solid var(--amber)">
+        <strong style="color:var(--amber)">⚡ 关键工程权衡：Pruner 默认先剪旧工具结果，会不会让紧随其后的摘要蹭不到 KV-Cache？</strong>
+        <p style="margin:6px 0 0"><strong>会。</strong>DSH 源码明确承认：替换旧 <code>tool/result</code> 会从第一个改动 Token 起使 KV-Cache 失效。<strong>DSH 默认开启 Pruner</strong>（见 <code>base/cordis.patch.yml</code>），赌的是“剪完大日志直接掉回 80% 以下，连摘要都不用调”（即使还要摘要，总输入 Token 也大减）；若部署方更看重“摘要 100% 吃满热缓存”，可在配置中禁用 Pruner，此时 <code>compaction-basic</code> 直接把压缩指令追加在原会话前缀后，100% 蹭满热缓存。</p>
+      </div>
+
+      <h3>DSH 三段式流水线与参数细节（点击切换）</h3>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px" id="stageTabs">
+        <button class="btn active" data-stage="0">水位线与选区参数对比</button>
+        <button class="btn" data-stage="1">Stage 1 · Tool Result Pruner</button>
+        <button class="btn" data-stage="2">Stage 2 · Image Offload</button>
+        <button class="btn" data-stage="3">Stage 3 · 热缓存摘要 + 锁括号</button>
+      </div>
+      <pre id="stagePreview" style="margin-bottom:12px"></pre>
+
+      <details class="box" style="font-size:13px">
+        <summary style="cursor:pointer;font-weight:600;color:var(--primary)">展开对照：DSH 8 段摘要模板（compaction-basic/src/summarizer.ts，vs OpenCode 7 段）</summary>
+        <pre style="margin-top:8px">/* 作为最后一条 user 消息追加在原会话 [System + Tools + Messages] 之后以复用热缓存 */
+## Primary Request and Intent   (vs OpenCode: Objective + Requirements)
+## Key Technical Concepts       (DSH 新增：明确沉淀技术栈/架构约定)
+## Files and Code               (vs OpenCode: Relevant Files)
+## Errors and Fixes             (DSH 新增：专门记录报错与修复闭环)
+## Pending Jobs                 (vs OpenCode: Work State -> Active/Blocked)
+## Current Work
+## Next Step                    (vs OpenCode: Next Move)
+## Critical Context             (vs OpenCode: Decisions + Important Context)
+
+/* 增量合并规则 */
+- 遇到已有的 &lt;compacted-summary&gt; 块时，不照抄，而是去旧留新合并成单份最新状态。</pre>
+      </details>
+    </section>
+
+    <section id="memory" class="card">
+      <h2><span class="sec-num">04</span>持久化、跨会话检索与长期记忆差异</h2>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th style="width:15%">层级</th><th style="width:13%">DSH 默认状态</th><th style="width:35%">OpenCode</th><th style="width:37%">DSH 差异点</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>L2 · 事件存储</strong></td>
+              <td><span class="badge b-on">JSONL 默认</span><br /><span class="badge b-off" style="margin-top:4px">SQLite 可选</span></td>
+              <td>单一 SQLite，<code>session_part</code> 流式分片，<code>blob</code> 表哈希去重</td>
+              <td>默认 <code>session-persistence-jsonl</code>（支持 zstd 压缩），可替换为 SQLite 后端；<code>attachment-local</code> <span class="badge b-on">默认开启</span> 将图片规范化后按 <code>sha256:</code> 独立存于 <code>attachments/v1</code>；摘要借 <code>user/message + surfaceOp: replace</code> 遮蔽旧区间</td>
+            </tr>
+            <tr>
+              <td><strong>L3 · 跨会话检索</strong></td>
+              <td><span class="badge b-off">默认关闭</span></td>
+              <td>SQLite FTS5 + <code>bm25(3.0,2.0,1.5,1.0)</code> + <code>around/after</code> 游标分页</td>
+              <td><code>session-query-sqlite</code>（FTS5 <code>unicode61</code> 可重建派生索引）默认 <code>openAt: never</code>，<code>tool-session-query</code>（5 个工具：<code>session_search</code> / <code>session_event_search</code> / <code>session_trace</code> / <code>session_event_trace</code> / <code>session_event_read</code>）为实验性包默认不挂载；开启后<strong>强制 <code>target.cwd === caller.cwd</code> 隔离</strong>且<strong>无游标</strong>（超限让模型缩小查询）</td>
+            </tr>
+            <tr>
+              <td><strong>L4 · 项目指令</strong></td>
+              <td><span class="badge b-on">默认开启</span></td>
+              <td>启动注入第 6 层 + 文件监听写 Unified Diff</td>
+              <td><code>agent-instructions</code>：用户全局链与项目链<strong>各自独立字节预算</strong>；工具触及子目录文件时增量投递嵌套/变更/删除的 <code>AGENTS.md</code></td>
+            </tr>
+            <tr>
+              <td><strong>L5 · 长期记忆</strong></td>
+              <td><span class="badge b-on">Skill 默认</span><br /><span class="badge b-off" style="margin-top:4px">记忆默认关</span></td>
+              <td>内置 <code>HomeMemory</code>：每 24h 隐藏会话汇总 ≤200k 字符，自动维护记忆文件并沉淀 <code>SKILL.md</code>，通过 Reference 按需读取</td>
+              <td><code>dsh-skill</code> + <code>tool-skill</code> 技能加载默认开启，但<strong>内核不内置长期记忆整理</strong>；长期记忆默认关闭，通过 <code>--patch</code> 接入外部 MCP 记忆服务（仓库自带 <code>Memorix</code>、<code>Engram</code>、<code>@modelcontextprotocol/server-memory</code> 配置示例）</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div id="layerModal" style="position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,0.5)">
+    <div style="width:100%;max-width:680px;max-height:85vh;overflow-y:auto;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 20px;box-shadow:0 12px 32px rgba(0,0,0,0.25);font-size:13px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px">
+        <div>
+          <strong id="layerTitle" style="font-family:var(--mono);font-size:15px;color:var(--primary)"></strong>
+          <div id="layerMeta" style="font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:3px"></div>
+        </div>
+        <button class="btn" id="layerClose">关闭</button>
+      </div>
+      <div style="font-weight:700;margin-bottom:4px">KV-Cache 排序依据</div>
+      <p id="layerWhy" style="margin-bottom:10px"></p>
+      <div style="font-weight:700;margin-bottom:4px">源码预留槽位清单</div>
+      <pre id="layerExample"></pre>
+    </div>
+  </div>
+
+  <script>
+    const safeGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+    const safeSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+    const themeBtn = document.getElementById("themeToggle");
+    const applyTheme = (t) => { document.documentElement.setAttribute("data-theme", t); themeBtn.textContent = t === "dark" ? "☀️ 亮色" : "🌙 暗色"; };
+    applyTheme(safeGet("dsh-note-theme") || safeGet("opencode-note-theme") || "light");
+    themeBtn.addEventListener("click", () => { const n = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"; safeSet("dsh-note-theme", n); applyTheme(n); });
+
+    const SECTION_GROUPS = {
+      1: {
+        title: "01. 身份与全局策略（order: -1000 ~ 900 · 6 槽）",
+        meta: "packages/core/system-prompt/src/index.ts · 跨会话极稳",
+        why: "跨会话、跨项目几乎不变，放最前端最大化复用公共 KV-Cache 前缀。",
+        example: "HARNESS_IDENTITY:          -1000\nDEPLOYMENT_PERSONA_PREFIX:     0\nPLAN_POLICY:                 500\nTEAM_POLICY:                 600\nPTC_ONLY:                    800\nFILE_REFERENCE:              900"
+      },
+      2: {
+        title: "02. 内置工具使用指导（order: 1000 ~ 3000 · 22 槽）",
+        meta: "按需挂载：装了哪个工具插件才注册对应段落",
+        why: "同一部署/Preset 下工具集高度稳定，排在全局策略后、外部连接前。",
+        example: "Shell/文件: TOOL_BASH(1000), TOOL_PWSH(1010), TOOL_READ(1100), TOOL_WRITE(1200),\n            TOOL_EDIT(1300), TOOL_APPLY_PATCH(1350), TOOL_GLOB(1400), TOOL_GREP(1500)\n进程/终端:  TOOL_JOBS(1600), TOOL_PTY(1700), TOOL_PTY_PANEL(1710)\n网络/检索:  TOOL_WEB_SEARCH(2000), TOOL_WEB_FETCH(2100), TOOL_LSP(2200), TOOL_SESSION_QUERY(2300)\n编排/控制:  TOOL_GOAL(2400), TOOL_SCHEDULE(2500), TOOL_WORKFLOW(2600), TOOL_RALPH(2700),\n            TOOL_SUBAGENT(2800), TOOL_REPORT(2900), TOOL_COMPUTER_USE(3000)"
+      },
+      3: {
+        title: "03. 外部集成与 PTC SDK（order: 3100 ~ 5000 · 2 槽）",
+        meta: "MCP 连接器共用 MCP_SERVERS，同槽按 name 字典序",
+        why: "MCP 可能重连或增删；排在内置工具之后，变动时不波及前面 28 个槽位。",
+        example: "MCP_SERVERS: 3100  // Notion / Linear / 腾讯文档 / 自定义 MCP\nTOOLS_SDK:   5000  // PTC 沙箱宿主绑定函数签名"
+      },
+      4: {
+        title: "04. 输出格式约束（order: 9000 ~ 9900 · 2 槽）",
+        meta: "任务级格式要求",
+        why: "与具体任务强相关，排在通用能力说明之后。",
+        example: "DELIVERABLE_FILE_REFERENCES: 9000\nSTRUCTURED_OUTPUT:           9900"
+      },
+      5: {
+        title: "05. 本机环境与后缀（order: 10000 ~ 10200 · 3 槽）",
+        meta: "源码注释：Local paths and endpoints follow reusable instructions.",
+        why: "把宿主机路径、端口等易变信息压到 System Prompt 最末，缩小缓存失效半径。",
+        example: "HARNESS_SOURCE:            10000\nWEB_SURFACE:               10100\nDEPLOYMENT_PERSONA_SUFFIX: 10200"
+      },
+      6: {
+        title: "06. 运行时动态快照 CONTEXT_ORDERS（7 槽 · 移出 System Prompt）",
+        meta: "源码注释：Process-specific paths and endpoints stay out of the cached system prompt.",
+        why: "彻底移出缓存的 System Prompt，改以 user-role 上下文快照注入并支持 pre-step 刷新。",
+        example: "WORKING_DIRECTORY:   100\nSANDBOX_POLICY:      110\nAPPROVAL_POLICY:     115\nSUBAGENT_DELEGATION: 120\nHARNESS_SOURCE:      200\nWEB_SURFACE:         210\nPLUGIN_CLIS:         220"
+      }
+    };
+    const lModal = document.getElementById("layerModal");
+    const openLayer = (id) => {
+      const d = SECTION_GROUPS[id]; if (!d) return;
+      document.getElementById("layerTitle").textContent = d.title;
+      document.getElementById("layerMeta").textContent = d.meta;
+      document.getElementById("layerWhy").textContent = d.why;
+      document.getElementById("layerExample").textContent = d.example;
+      lModal.style.display = "flex";
+    };
+    const closeLayer = () => { lModal.style.display = "none"; };
+    document.getElementById("layerGrid").addEventListener("click", (e) => { const b = e.target.closest(".layer-btn"); if (b) openLayer(b.dataset.layer); });
+    document.getElementById("layerClose").addEventListener("click", closeLayer);
+    lModal.addEventListener("click", (e) => { if (e.target === lModal) closeLayer(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLayer(); });
+
+    const stages = {
+      0: `// 阈值与保留区间对比
+OpenCode:
+  • ceiling = window - max(15%, 16k)，提前 60k 且在 Cache TTL 内启动后台预摘要
+  • 同步尾部留 15k；后台预摘要允许尾部自然增长至 40% × ceiling
+
+DSH (compaction-basic/src/config.ts，默认开启 auto: true):
+  • 默认 thresholdRatio = 0.8，headroomTokens = 65,536，支持按 (provider, model) 配 modelPolicies
+  • 尾部保留 retainRatio = 0.16（或显式 retainTokens），toolPairingBalanced 保证不拆散 tool_call/tool_result
+  • 无后台预摘要，全程同步触发`,
+      1: `// Stage 1 · dsh-compaction-tool-result-pruner（DSH 独有，base bundle 默认开启，可配置关闭）
+• 触发时机：compaction 压力或溢出确认后、调摘要模型之前
+• 剪裁规则：按 Unicode 码点计长（不拆代理对），> 8,192 字符 → 前 4,096 + [... tool result middle pruned ...] + 后 1,024
+• 收益：用 ctx.tokenMeter 重测，若已掉回阈值以下则直接跳过 LLM 摘要
+• 代价：从第一条被剪的 tool/result 起 KV-Cache 失效`,
+      2: `// Stage 2 · dsh-compaction-image-offload（DSH 独有，base bundle 默认开启，多模态兜底）
+• 触发时机：图片数量超 maxRequestImages 或 base64 总字节超 maxRequestImageBytes（IMAGE_OFFLOAD_REQUIRED）
+• 处理方式：写 image/offload 永久事件，将旧图替换为含 attachmentId 与只读路径的文本，立即重试且不占常规重试额度`,
+      3: `// Stage 3 · compaction-basic（默认开启，热缓存摘要 + 崩溃安全）
+• 热缓存技巧：原样重放 [System + Tools + 待压缩 Messages]，将 8 段压缩指令作为最后一条 user 消息追加（未跑 Pruner 时 100% 蹭热缓存）
+• 锁括号：compaction/start → 写 compaction/summary 与带 surfaceOp: replace 的 user/message → compaction/end
+• 失败恢复：通过 compaction/summary-error waterfall 允许插件修改选中输入后重试`
+    };
+    const prev = document.getElementById("stagePreview");
+    prev.textContent = stages[0];
+    document.getElementById("stageTabs").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-stage]"); if (!b) return;
+      document.querySelectorAll("#stageTabs .btn").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active"); prev.textContent = stages[b.dataset.stage];
+    });
+  </script>
+</body>
+</html>
