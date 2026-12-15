@@ -1,0 +1,292 @@
+%-------------------------
+% Resume in Latex
+% Author : Sourabh Bajaj
+% License : MIT
+%------------------------
+
+\documentclass[letterpaper,11pt]{article}
+
+\usepackage{latexsym}
+\usepackage[empty]{fullpage}
+\usepackage{titlesec}
+\usepackage{marvosym}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{verbatim}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage[english]{babel}
+\usepackage{tabularx}
+\usepackage[UTF8]{ctex}
+\usepackage{fontspec}
+% \setmainfont{Times New Roman}
+\setCJKmainfont{Noto Serif CJK SC}
+
+\pagestyle{fancy}
+\fancyhf{} % clear all header and footer fields
+\fancyfoot{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Adjust margins
+\addtolength{\oddsidemargin}{-0.5in}
+\addtolength{\evensidemargin}{-0.5in}
+\addtolength{\textwidth}{1in}
+\addtolength{\topmargin}{-.5in}
+\addtolength{\textheight}{1.0in}
+
+\urlstyle{same}
+
+\raggedbottom
+\raggedright
+\setlength{\tabcolsep}{0in}
+
+% Sections formatting
+\titleformat{\section}{
+  \vspace{-4pt}\scshape\raggedright\large
+}{}{0em}{}[\color{black}\titlerule \vspace{-5pt}]
+
+%-------------------------
+% Custom commands
+\newcommand{\resumeItem}[2]{
+  \item\small{
+    \textbf{#1}{: #2 \vspace{-2pt}}
+  }
+}
+\newcommand{\resumeItemSecond}[2]{
+  \item\small{
+    {#2 \vspace{-2pt}}
+  }
+}
+\newcommand{\resumeItemThird}[2]{
+  \item[]\small{
+    {#2 \vspace{-2pt}}
+  }
+}
+\newcommand{\resumeItemMy}[2]{
+  \item\small{
+    #1 \vspace{-2pt}
+  }
+}
+
+\newcommand{\resumeSubheading}[4]{
+  \vspace{-1pt}\item
+    \begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      \textbf{#1} & #2 \\
+      \small#3 & \small #4 \\
+    \end{tabular*}\vspace{-5pt}
+}
+
+\newcommand{\resumeSubSubheading}[2]{
+    \begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}
+      \textit{\small#1} & \textit{\small #2} \\
+    \end{tabular*}\vspace{-5pt}
+}
+
+\newcommand{\resumeSubItem}[2]{\resumeItem{#1}{#2}\vspace{-4pt}}
+
+\renewcommand{\labelitemii}{$\circ$}
+
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=*,label={}]}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
+\newcommand{\resumeItemListStart}{\begin{itemize}}
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-5pt}}
+
+%-------------------------------------------
+%%%%%%  CV STARTS HERE  %%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\begin{document}
+%----------HEADING----------
+\begin{center}
+    \textbf{\huge 聂文龙} \\ % Centered name
+    \vspace{1mm} % Adjust the vertical space to your liking
+     电话: 19042551071 $\cdot$ 邮箱: niewlong@mail3.sysu.edu.cn
+\end{center}
+
+
+
+%-----------EDUCATION-----------------
+\section{教育经历}
+  \resumeSubHeadingListStart
+    \resumeSubheading
+      {英属哥伦比亚大学UBC（QS No.34）}{2022年9月 - 2025年5月}
+      {计算机工程 $\cdot$ 硕士, 均分：92}{}
+      \vspace{-5pt}
+    \resumeSubheading
+      {中山大学}{2017年9月 - 2021年6月}
+      {计算机科学与技术 $\cdot$ 学士, 中山大学一等奖学金、二等奖学金, 排名：10 / 188}{}
+  \resumeSubHeadingListEnd
+
+
+
+%-----------EXPERIENCE-----------------
+\section{实习经历}
+  \resumeSubHeadingListStart
+
+
+    \resumeSubheading
+      {腾讯\;· \;WXG}{2024年7月 - 2024年8月}
+      {后端开发工程师}{}
+      \resumeItemListStart
+        \resumeItem{使用CQRS架构重构分账关系链路实现读写查分离}
+          {MySQL分片多总故障率高，切换慢，且数据细粒度分片后无法列表查询，故使用读查责任分离架构重构，写与普通读逻辑使用分布式小表存储KV，列表查逻辑使用ES，修改数据通过消息队列同步。 使用\textbf{多进程}脚本与\textbf{消息队列}PhxQueue，DB同步增量与存量数据至KV与ES，进行\textbf{对账}保证数据正确，并完成DB到KV与ES的\textbf{数据库切换}。构建链路通过\textbf{消息队列}PhxQueue异步同步KV增量数据至ES。}
+      \resumeItemListEnd
+      
+    \resumeSubheading
+      {阿里巴巴\;· \;智能信息}{2023年5月 - 2024年1月}
+      {后端开发工程师}{}
+      \resumeItemListStart
+        % \resumeItemSecond{}
+        %   {参与夸克搜索加入 LLM 模型时的业务开发，参与新链路优化过程更新迭代代码的开发以及部署上线。}
+        \resumeItemSecond{}
+          {参与夸克搜索加入 LLM 模型时的业务开发，由于 LLM 加入，需要从聚合服务开始构建新的链路并进行优化升级。}
+          
+        \resumeItem{完善主要服务对下游大模型流量分配功能}
+          {为了实现下游大模型服务器负载均衡，在主要服务使用\textbf{一致性哈希算法}根据权重分配流量。\textbf{滑动窗口}计算下游各服务器延迟。使用 \textbf{EMA算法} 根据延迟平滑更新服务器权重。向不健康服务器发送探测流量。按延迟区间比例\textbf{限流}。服务机器间延迟差距从 \textbf{110 ms} 降低到 \textbf{30 ms}。}
+          
+        \resumeItem{设计完成分桶分流到不同缓存功能}
+          {为了减小缓存迁移时的命中率波动，需要逐步分流。开发组件应用\textbf{策略模式}采用不同分流节奏，通过分桶将流量分流至不同机房上。缓存迁移云上机房过程，命中率降幅小于\textbf{3个百分点}。}
+          
+        \resumeItem{封装 Redis 池为 Redis 接口}
+          {为了提高服务对 Redis 访问能力，为 Redis 库建立\textbf{连接池}，池内实现自动维护连接，同时封装成简单的 Redis 读写接口。实际使用中，组件在原先十几毫秒基础上降低约\textbf{ 10ms }延迟。}
+      \resumeItemListEnd
+
+% 主要参与夸克在加入自研的类 chatgpt 产品时的搜索架构改动和插件开发。
+
+% • 实现 RedisLoader 用于搜索 agg 与大模型的交互
+% 任务：为了实现搜索聚合器 aggregator 与大模型之间信息的快速且解耦合的交互，实现了 RedisLoader。
+% 功能：为不同的大模型各自维护 redis 连接池，并且封装好接口供搜索 agg 的插件进行读取存储。RedisLoader 中redis 连接池的参数配置加载以及初始化由架构负责调用，RedisLoader 负责处理 redis 连接池无效连接的释放和新连接建立，并调用有效连接完成 agg 插件的 get 和 set 的请求。
+% 结果：运行良好，完成了 agg 与大模型间的信息交互目标，单机器上 RedisLoader 处理的 get 平均 qps 约为 40K。
+
+% • 为搜索框架 LTR 应用加入 gig 实现负载均衡
+% 任务：由于类 chatgpt 产品的加入，搜索框架 Learn to Rank 应用需要承担更高的负载，机器上有时会出现较大的
+% 性能波动，为了实现 LTR 应用的负载均衡，在 LTR 上加入了 gig。
+% 功能：实现了新的 gig request 模块来代替原有的 http request 模块，加载 gig 配置，并且完成原 http 请求向 gig 请求的转化，以及调用 GigLoader 发送 gig 请求，最后将 gig 响应内容提取，返回给 LTR 相应模块。
+% 结果：运行良好，完成了 LTR 应用的负载均衡目标，在请求重发率基本没有波动的情况下，成功将机器间平均的180ms 延迟差距缩减到预设的 30ms 内。
+
+
+    \resumeSubheading
+      {字节跳动\;· \;抖音支付}{2020年11月 - 2021年1月}
+      {后端开发工程师}{}
+      \resumeItemListStart
+        \resumeItem{实现保险平台第三方聊天记录同步功能}
+          {保险顾问与客户聊天发生于企业微信，开发多协程应用，使用定时任务每日请求企微聊天记录接口同步到本地数据库，上线后日处理超过 \textbf{10,000} 条记录。}
+      \resumeItemListEnd
+      
+  \resumeSubHeadingListEnd
+
+
+%-----------PROJECTS-----------------
+% \section{项目经历}
+%   \resumeSubHeadingListStart
+%     \resumeSubheading
+%       {温哥华温特尔姆码头 \ 货品记录系统（学校合作项目）}{2024年5月 - 现在}
+%       {\textnormal{\textit{Java, Spring Boot, Kafka, Redis, MySQL}}}{}
+%       \resumeItemListStart
+%         \resumeItemMy{参与数据表和系统设计，主要解决货品上岸后的记录与查询，实现用户注册登录、货品登记等功能。}
+          
+%         \resumeItemMy{登录功能应用\textbf{责任链模式}多方面验证，返回\textbf{JWT}令牌实现后续身份验证，\textbf{refreshToken}机制实现JWT续签。} 
+          
+%         \resumeItemMy{文件解析功能使用\textbf{线程池}解析多个文件，应用\textbf{策略模式}解析不同文件，\textbf{ConcurrentHashMap}临时存储解析数据。} 
+          
+%         \resumeItemMy{针对瞬时大量货品，使用 \textbf{Kafka} 实现\textbf{消峰}。生成全局唯一id,通过\textbf{Redis}和\textbf{Lua}解决消息队列重复消费问题。}
+          
+%         % \resumeItemMy{针对瞬时大量货品，使用 \textbf{Kafka} 实现\textbf{消峰}。生成全局唯一id,通过\textbf{自定义注解}和\textbf{AOP}解决消息队列重复消费问题。}
+%       \resumeItemListEnd
+
+
+
+% \section{项目经历}
+%   \resumeSubHeadingListStart
+%     \resumeSubheading
+%       {azaz\ 短视频 | \textnormal{\textit{Java, Spring Boot, Kafka, Redis, MySQL}}}{}
+%       {}{}
+%       \vspace{-15pt}
+%       \resumeItemListStart
+%         \resumeItemMy{一个具有视频发布、浏览、点赞等功能的网页短视频软件，完成数据表和系统设计，后端功能开发。}
+          
+%         \resumeItemMy{引入\textbf{Redis分布式锁}保证同一时间同一手机号只有一个线程能执行注册逻辑，防止出现并发注册带来的数据丢失。}
+          
+%         \resumeItemMy{登录功能应用\textbf{责任链模式}设计，\textbf{布隆过滤器}防止缓存穿透，返回\textbf{JWT}后续验证，\textbf{refreshToken}实现JWT续签。} 
+          
+%         \resumeItemMy{上传功能使用\textbf{线程池}解析多个文件，应用\textbf{策略模式}解析不同文件，\textbf{CountDownLatch}等待多个子任务完成。} 
+          
+%         \resumeItemMy{\textbf{Kafka} 实现异步点赞，\textbf{Kafka Stream} 统计视频热度数据，使用\textbf{Bitmap} 缓存点赞信息， \textbf{Redis Pipeline} 修改。}
+%       \resumeItemListEnd
+        
+%   \resumeSubHeadingListEnd
+  
+
+
+%
+%--------PROGRAMMING SKILLS------------
+\section{专业技能}
+    \resumeSubHeadingListStart
+    \small{
+        % \item \textbf{C++}: 熟悉 C++ 基本语法，掌握\textbf{指针引用}、\textbf{继承多态}、\textbf{虚函数}等基本概念
+        % \vspace{-7pt}
+        \item \textbf{Java}: 熟悉 Java 基本语法，掌握Java\textbf{集合}、\textbf{反射}等，有良好的OOP思想
+        \vspace{-7pt}
+        \item \textbf{JVM}: 熟悉 JVM \textbf{运行时内存区域}，熟悉\textbf{垃圾回收机制}、\textbf{算法}、\textbf{垃圾收集器}如\textbf{CMS}，了解\textbf{类加载过程}、\textbf{双亲委派}
+        \vspace{-7pt}
+        \item \textbf{Java并发}: 熟悉 JUC 并发编程，了解\textbf{Synchronized}底层原理如锁升级，熟练使用\textbf{线程池}，了解\textbf{悲观锁}、\textbf{乐观锁}
+        
+        \vspace{-2pt}
+        \item \textbf{Spring}: 了解Spring基础概念与使用，理解\textbf{IOC}, \textbf{DI}, \textbf{AOP}的实现原理
+        \vspace{-7pt}
+        \item \textbf{MySQL}: 熟悉数据库核心概念，包括\textbf{索引}、\textbf{事务}、\textbf{MVCC}、\textbf{锁机制}以及\textbf{数据库日志}、\textbf{慢查询优化}
+        \vspace{-7pt}
+        \item \textbf{Redis}: 熟悉使用Redis,熟悉\textbf{常用数据类型和结构}，了解\textbf{缓存雪崩}、\textbf{缓存击穿}、\textbf{缓存穿透}问题，\textbf{双写一致性方案}
+        \vspace{-7pt}
+        \item \textbf{Kafka}: 熟悉\textbf{消息队列}的实现原理和使用场景，掌握\textbf{Kafka}的基本原理、概念和操作
+        
+        \vspace{-2pt}
+        \item \textbf{操作系统}: 熟悉操作系统基础概念，包括\textbf{进程与线程}的区别与调度、\textbf{分页分表}、\textbf{IO多路复用}
+        \vspace{-7pt}
+        \item \textbf{网络协议}: 熟悉\textbf{HTTP}不同版本、\textbf{HTTPS}加密以及\textbf{TCP}三次握手、四次挥手、拥塞控制等
+        % \vspace{-7pt}
+        % \item \textbf{算法}: 熟练快排，BFS/DFS，动态规划等常用算法。熟悉如图，哈希表，树，栈与队列等传统数据结构
+    }
+    \resumeSubHeadingListEnd
+
+\end{document}
+
+
+%-------------------------------------------
+
+% \section{项目经历}
+%   \resumeSubHeadingListStart
+%     \resumeSubheading
+%       {azaz\ 实时弹幕 | \textnormal{\textit{Java, Spring Boot, Kafka, Redis, MySQL}}}{}
+%       {}{}
+%       \vspace{-15pt}
+%       \resumeItemListStart
+%         \resumeItemMy{完成\textbf{数据表和系统设计}并实现，采用\textbf{责任链、观察者、策略模式}等设计模式，实现弹幕发送、读取功能。}
+          
+%         \resumeItemMy{通过\textbf{JWT}令牌实现用户身份验证。使用\textbf{Redis分布式锁}防止同时重复注册。使用\textbf{布隆过滤器}防止登录时缓存穿透。}
+          
+%         \resumeItemMy{采取\textbf{Write-Behind}缓存方案， \textbf{Kafka} 实现Redis\textbf{异步}写回MySQL。针对瞬时海量弹幕，使用 \textbf{Kafka} 实现\textbf{消峰}。}
+          
+%         \resumeItemMy{使用\textbf{WebSocket}实现长连接推模式，减少轮询。拉模式作为\textbf{降级}方案，通过\textbf{Caffeine、Redis}多级缓存处理重复。}
+%       \resumeItemListEnd
+        
+%   \resumeSubHeadingListEnd
+
+\section{项目经历}
+  \resumeSubHeadingListStart
+    \resumeSubheading
+      {azaz\ 短视频 | \textnormal{\textit{Java, Spring Boot, Kafka, Redis, MySQL}}}{}
+      {}{}
+      \vspace{-15pt}
+      \resumeItemListStart
+        \resumeItemMy{参与数据表和系统设计，采用\textbf{责任链、观察者、策略模式}等设计模式，实现视频发布、点赞功能。}
+          
+        \resumeItemMy{引入 \textbf{Redis 分布式锁}防止手机号同时注册，使用\textbf{布隆过滤器}防止登录接口缓存穿透，通过\textbf{线程池}处理多视频上传。}
+          
+        \resumeItemMy{使用 \textbf{Bitmap} 高效保存点赞信息，\textbf{Kafka} 实现异步点赞， \textbf{Kafka Stream} 聚合，\textbf{Redis Pipeline} 批量修改。}
+          
+        \resumeItemMy{操作 Kafka Stream 实现修改数据去重，借助 Stream 时间窗口实现 Redis 更改数据定期同步至 MySQL 数据库。}
+      \resumeItemListEnd
+        
+  \resumeSubHeadingListEnd
