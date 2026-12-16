@@ -1,0 +1,216 @@
+%-------------------------
+% Resume in Latex
+% Author : Sourabh Bajaj
+% License : MIT
+%------------------------
+
+\documentclass[letterpaper,11pt]{article}
+
+\usepackage{latexsym}
+\usepackage[empty]{fullpage}
+\usepackage{titlesec}
+\usepackage{marvosym}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{verbatim}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage[english]{babel}
+\usepackage{tabularx}
+\usepackage[UTF8]{ctex}
+\usepackage{fontspec}
+% \setmainfont{Times New Roman}
+\setCJKmainfont{Noto Serif CJK SC}
+
+\pagestyle{fancy}
+\fancyhf{} % clear all header and footer fields
+\fancyfoot{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Adjust margins
+\addtolength{\oddsidemargin}{-0.5in}
+\addtolength{\evensidemargin}{-0.5in}
+\addtolength{\textwidth}{1in}
+\addtolength{\topmargin}{-.5in}
+\addtolength{\textheight}{1.0in}
+
+\urlstyle{same}
+
+\raggedbottom
+\raggedright
+\setlength{\tabcolsep}{0in}
+
+% Sections formatting
+\titleformat{\section}{
+  \vspace{-4pt}\scshape\raggedright\large
+}{}{0em}{}[\color{black}\titlerule \vspace{-5pt}]
+
+%-------------------------
+% Custom commands
+\newcommand{\resumeItem}[2]{
+  \item\small{
+    \textbf{#1}{: #2 \vspace{-2pt}}
+  }
+}
+\newcommand{\resumeItemSecond}[2]{
+  \item\small{
+    {#2 \vspace{-2pt}}
+  }
+}
+\newcommand{\resumeItemThird}[2]{
+  \item[]\small{
+    {#2 \vspace{-2pt}}
+  }
+}
+\newcommand{\resumeItemMy}[2]{
+  \item\small{
+    #1 \vspace{-2pt}
+  }
+}
+
+\newcommand{\resumeSubheading}[4]{
+  \vspace{-1pt}\item
+    \begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      \textbf{#1} & #2 \\
+      \small#3 & \small #4 \\
+    \end{tabular*}\vspace{-5pt}
+}
+
+\newcommand{\resumeSubSubheading}[2]{
+    \begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}
+      \textit{\small#1} & \textit{\small #2} \\
+    \end{tabular*}\vspace{-5pt}
+}
+
+\newcommand{\resumeSubItem}[2]{\resumeItem{#1}{#2}\vspace{-4pt}}
+
+\renewcommand{\labelitemii}{$\circ$}
+
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=*,label={}]}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
+\newcommand{\resumeItemListStart}{\begin{itemize}}
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-5pt}}
+
+%-------------------------------------------
+%%%%%%  CV STARTS HERE  %%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\begin{document}
+%----------HEADING----------
+\begin{center}
+    \textbf{\huge 聂文龙} \\ % Centered name
+    \vspace{1mm} % Adjust the vertical space to your liking
+     电话: 19042551071 $\cdot$ 邮箱: peachlong17@gmail.com
+\end{center}
+
+
+
+%-----------EDUCATION-----------------
+\section{教育经历}
+  \resumeSubHeadingListStart
+    \resumeSubheading
+      {英属哥伦比亚大学UBC（QS No.34）}{2022年9月 - 2025年5月}
+      {计算机工程 $\cdot$ 硕士, 均分：92}{}
+      \vspace{-5pt}
+    \resumeSubheading
+      {中山大学}{2017年9月 - 2021年6月}
+      {计算机科学与技术 $\cdot$ 学士, 中山大学一等奖学金、二等奖学金, 排名：10 / 188}{}
+  \resumeSubHeadingListEnd
+
+
+
+%-----------WORK EXPERIENCE-----------------
+\section{工作经历}
+  \resumeSubHeadingListStart
+    \resumeSubheading
+      {腾讯\;· \;WXG}{2025年7月 - 至今}
+      {后端开发工程师}{}
+      \resumeItemListStart
+        \resumeItem{核心业务系统架构设计与开发（待补充）}
+          {负责微信相关核心后端服务的需求设计、开发与稳定性保障，优化核心链路性能，提升系统高并发场景下的吞吐量与可用性。}
+        \resumeItem{高可用与性能优化专项（待补充）}
+          {针对线上服务延迟抖动与资源瓶颈进行排查和治理，通过缓存策略优化、异步化改造及限流降级等手段，降低接口平均响应耗时并保障业务平稳运行。}
+        \resumeItem{数据存储与分布式链路建设（待补充）}
+          {参与大规模分布式存储与消息队列链路的设计与演进，完善监控告警与数据一致性校验机制，支撑业务快速迭代。}
+      \resumeItemListEnd
+  \resumeSubHeadingListEnd
+
+
+
+%-----------EXPERIENCE-----------------
+\section{实习经历}
+  \resumeSubHeadingListStart
+
+
+    \resumeSubheading
+      {腾讯\;· \;WXG}{2024年7月 - 2024年8月}
+      {后端开发工程师}{}
+      \resumeItemListStart
+        \resumeItem{CQRS 架构重构分账关系链路}
+          {针对分账关系 MySQL 分片故障率高、细粒度分片难以支持列表查询的问题，采用 \textbf{CQRS} 读写查分离方案，将读写迁至分布式 KV、列表查询迁至 ES；基于\textbf{多进程}脚本与\textbf{消息队列}（PhxQueue）完成存增量数据迁移、\textbf{对账}及平滑切库，并建立 KV 至 ES 的异步增量同步链路。}
+        % 原文备份：
+        % \resumeItem{使用CQRS架构重构分账关系链路实现读写查分离}
+        %   {MySQL分片多总故障率高，切换慢，且数据细粒度分片后无法列表查询，故使用读查责任分离架构重构，写与普通读逻辑使用分布式小表存储KV，列表查逻辑使用ES，修改数据通过消息队列同步。 使用\textbf{多进程}脚本与\textbf{消息队列}PhxQueue，DB同步增量与存量数据至KV与ES，进行\textbf{对账}保证数据正确，并完成DB到KV与ES的\textbf{数据库切换}。构建链路通过\textbf{消息队列}PhxQueue异步同步KV增量数据至ES。}
+      \resumeItemListEnd
+      
+    \resumeSubheading
+      {阿里巴巴\;· \;智能信息}{2023年5月 - 2024年1月}
+      {后端开发工程师}{}
+      \resumeItemListStart
+        \resumeItem{夸克搜索 LLM 新链路与下游负载均衡优化}
+          {参与夸克搜索接入 LLM 的链路重构与升级，针对聚合服务调用下游大模型时机器负载不均、延迟波动大的问题，基于\textbf{一致性哈希}按权重分发流量，结合\textbf{滑动窗口}与 \textbf{EMA 算法}动态调权，并引入异常探测与按延迟区间\textbf{限流}，将机器间延迟差距从 \textbf{110 ms} 降至 \textbf{30 ms}。}
+        % 原文备份：
+        % \resumeItemSecond{}
+        %   {参与夸克搜索加入 LLM 模型时的业务开发，由于 LLM 加入，需要从聚合服务开始构建新的链路并进行优化升级。}
+        % \resumeItem{完善主要服务对下游大模型流量分配功能}
+        %   {为了实现下游大模型服务器负载均衡，在主要服务使用\textbf{一致性哈希算法}根据权重分配流量。\textbf{滑动窗口}计算下游各服务器延迟。使用 \textbf{EMA算法} 根据延迟平滑更新服务器权重。向不健康服务器发送探测流量。按延迟区间比例\textbf{限流}。服务机器间延迟差距从 \textbf{110 ms} 降低到 \textbf{30 ms}。}
+        % \resumeItem{设计完成分桶分流到不同缓存功能}
+        %   {为了减小缓存迁移时的命中率波动，需要逐步分流。开发组件应用\textbf{策略模式}采用不同分流节奏，通过分桶将流量分流至不同机房上。缓存迁移云上机房过程，命中率降幅小于\textbf{3个百分点}。}
+        % \resumeItem{封装 Redis 池为 Redis 接口}
+        %   {为了提高服务对 Redis 访问能力，为 Redis 库建立\textbf{连接池}，池内实现自动维护连接，同时封装成简单的 Redis 读写接口。实际使用中，组件在原先十几毫秒基础上降低约\textbf{ 10ms }延迟。}
+      \resumeItemListEnd
+
+% 主要参与夸克在加入自研的类 chatgpt 产品时的搜索架构改动和插件开发。
+
+% • 实现 RedisLoader 用于搜索 agg 与大模型的交互
+% 任务：为了实现搜索聚合器 aggregator 与大模型之间信息的快速且解耦合的交互，实现了 RedisLoader。
+% 功能：为不同的大模型各自维护 redis 连接池，并且封装好接口供搜索 agg 的插件进行读取存储。RedisLoader 中redis 连接池的参数配置加载以及初始化由架构负责调用，RedisLoader 负责处理 redis 连接池无效连接的释放和新连接建立，并调用有效连接完成 agg 插件的 get 和 set 的请求。
+% 结果：运行良好，完成了 agg 与大模型间的信息交互目标，单机器上 RedisLoader 处理的 get 平均 qps 约为 40K。
+
+% • 为搜索框架 LTR 应用加入 gig 实现负载均衡
+% 任务：由于类 chatgpt 产品的加入，搜索框架 Learn to Rank 应用需要承担更高的负载，机器上有时会出现较大的
+% 性能波动，为了实现 LTR 应用的负载均衡，在 LTR 上加入了 gig。
+% 功能：实现了新的 gig request 模块来代替原有的 http request 模块，加载 gig 配置，并且完成原 http 请求向 gig 请求的转化，以及调用 GigLoader 发送 gig 请求，最后将 gig 响应内容提取，返回给 LTR 相应模块。
+% 结果：运行良好，完成了 LTR 应用的负载均衡目标，在请求重发率基本没有波动的情况下，成功将机器间平均的180ms 延迟差距缩减到预设的 30ms 内。
+
+
+%     \resumeSubheading
+%       {字节跳动\;· \;抖音支付}{2020年11月 - 2021年1月}
+%       {后端开发工程师}{}
+%       \resumeItemListStart
+%         \resumeItem{实现保险平台第三方聊天记录同步功能}
+%           {保险顾问与客户聊天发生于企业微信，开发多协程应用，使用定时任务每日请求企微聊天记录接口同步到本地数据库，上线后日处理超过 \textbf{10,000} 条记录。}
+%       \resumeItemListEnd
+
+  \resumeSubHeadingListEnd
+
+
+%
+%--------PROGRAMMING SKILLS------------
+\section{专业技能}
+    \resumeSubHeadingListStart
+    \small{
+        \item \textbf{MySQL}: 熟悉数据库核心概念，包括\textbf{索引}、\textbf{事务}、\textbf{MVCC}、\textbf{锁机制}以及\textbf{数据库日志}、\textbf{慢查询优化}
+        \vspace{-7pt}
+        \item \textbf{Redis}: 熟悉使用Redis,熟悉\textbf{常用数据类型和结构}，了解\textbf{缓存雪崩}、\textbf{缓存击穿}、\textbf{缓存穿透}问题，\textbf{双写一致性方案}
+        \vspace{-7pt}
+        \item \textbf{Kafka}: 熟悉\textbf{消息队列}的实现原理和使用场景，掌握\textbf{Kafka}的基本原理、概念和操作
+        \vspace{-7pt}
+        \item \textbf{操作系统}: 熟悉操作系统基础概念，包括\textbf{进程与线程}的区别与调度、\textbf{分页分表}、\textbf{IO多路复用}
+        \vspace{-7pt}
+        \item \textbf{网络协议}: 熟悉\textbf{HTTP}不同版本、\textbf{HTTPS}加密以及\textbf{TCP}三次握手、四次挥手、拥塞控制等
+    }
+    \resumeSubHeadingListEnd
+
+\end{document}
