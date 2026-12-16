@@ -148,7 +148,7 @@
       {后端开发工程师}{}
       \resumeItemListStart
         \resumeItem{CQRS 架构重构分账关系链路}
-          {针对分账关系 MySQL 分片故障率高、细粒度分片难以支持列表查询的问题，采用 \textbf{CQRS} 读写查分离方案，将读写迁至分布式 KV、列表查询迁至 ES；基于\textbf{多进程}脚本与\textbf{消息队列}（PhxQueue）完成存增量数据迁移、\textbf{对账}及平滑切库，并建立 KV 至 ES 的异步增量同步链路。}
+          {针对高读场景（读 1.1 亿/天、读写比 2000:1）MySQL 稳定性及列表查询瓶颈，\textbf{CQRS} 重构为分布式 KV 读写、异步同步 ES 列表查。迁移采用“先增量后存量”：KV/ES 经\textbf{消息队列}订阅 MySQL 变更，多进程限频扫库，全量对账；切库按“切列表$\rightarrow$\textbf{双读切写}$\rightarrow$切点查”灰度切至 KV。完成 \textbf{4700 万}数据迁移零故障零错账，核心读 P99 延迟降 \textbf{70\%} 至 \textbf{15ms}，支撑运营侧分页上线。}
         % 原文备份：
         % \resumeItem{使用CQRS架构重构分账关系链路实现读写查分离}
         %   {MySQL分片多总故障率高，切换慢，且数据细粒度分片后无法列表查询，故使用读查责任分离架构重构，写与普通读逻辑使用分布式小表存储KV，列表查逻辑使用ES，修改数据通过消息队列同步。 使用\textbf{多进程}脚本与\textbf{消息队列}PhxQueue，DB同步增量与存量数据至KV与ES，进行\textbf{对账}保证数据正确，并完成DB到KV与ES的\textbf{数据库切换}。构建链路通过\textbf{消息队列}PhxQueue异步同步KV增量数据至ES。}
