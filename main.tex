@@ -91,6 +91,13 @@
 \newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
 \newcommand{\resumeItemListStart}{\begin{itemize}}
 \newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-5pt}}
+\newcommand{\resumeProjectHeading}[2]{
+  \par\vspace{3pt}
+  \noindent{\small\textbf{#1}}\par\vspace{1pt}
+  \noindent{\small #2}\par\vspace{-3pt}
+}
+\newcommand{\resumeSubItemListStart}{\begin{itemize}[leftmargin=1.2em, label=\textbullet, itemsep=1pt, parsep=0pt, topsep=2pt]}
+\newcommand{\resumeSubItemListEnd}{\end{itemize}\vspace{-3pt}}
 
 %-------------------------------------------
 %%%%%%  CV STARTS HERE  %%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -125,15 +132,25 @@
   \resumeSubHeadingListStart
     \resumeSubheading
       {腾讯\;· \;WXG}{2025年7月 - 至今}
-      {后端开发工程师}{}
-      \resumeItemListStart
-        \resumeItem{核心业务系统架构设计与开发（待补充）}
-          {负责微信相关核心后端服务的需求设计、开发与稳定性保障，优化核心链路性能，提升系统高并发场景下的吞吐量与可用性。}
-        \resumeItem{高可用与性能优化专项（待补充）}
-          {针对线上服务延迟抖动与资源瓶颈进行排查和治理，通过缓存策略优化、异步化改造及限流降级等手段，降低接口平均响应耗时并保障业务平稳运行。}
-        \resumeItem{数据存储与分布式链路建设（待补充）}
-          {参与大规模分布式存储与消息队列链路的设计与演进，完善监控告警与数据一致性校验机制，支撑业务快速迭代。}
-      \resumeItemListEnd
+      {AI全栈开发}{}
+
+      \resumeProjectHeading{商业退款需求全流程研发 Agent}
+        {面向商业退款跨微服务复杂研发场景构建全流程闭环 Agent，支撑常规跨服务需求端到端交付周期缩短 \textbf{50\%+}。}
+      \resumeSubItemListStart
+        \resumeItem{多阶段上下文隔离编排}
+          {针对跨服务大项目在通用 Agent 单会话下易发生\textbf{细节污染、上下文爆炸}的问题，\textbf{基于 OpenCode} 构建研发闭环 Agent，拆分\textbf{需求/方案/开发/测试/灰度}五阶段独立会话由 \textbf{SuperAgent} 编排，阶段产物直落需求、文档、Git 与发布系统并在边界设 \textbf{Human-in-the-Loop} 确认点；单需求上下文压缩次数下降 \textbf{80\%+}，需求实现覆盖率由 \textbf{30\%} 提升至 \textbf{90\%+}，将组合支付开发周期从 \textbf{2 个月压缩至 3 周}。}
+        \resumeItem{领域知识库、离线 Dream 自愈与 Eval 评测}
+          {针对支付领域知识欠缺且静态记忆易漂移的问题，建立分层业务知识库与沙箱精确检索工具；搭建离线异步 \textbf{Dream 机制}回放执行轨迹并与代码事实交叉核验，自动纠偏错误记忆、沉淀根因规则；构建历史真实需求与缺陷 \textbf{Eval 评测集}度量迭代，Eval 集 \textbf{Pass@1} 由裸跑 \textbf{42\%} 经知识库提至 \textbf{62\%}，引入 Dream 持续自更新后再提升至 \textbf{74\%}。}
+      \resumeSubItemListEnd
+
+      \resumeProjectHeading{组合支付商业退款架构设计与落地}
+        {负责微信支付境内外商业退款及客服垫付适配 1:N 多渠道扣款；支撑全场景组合支付单日交易破 \textbf{13 亿元}、\textbf{60 万笔}。}
+      \resumeSubItemListStart
+        \resumeItem{跨渠道异步资金一致性}
+          {针对多渠道跨行退款无强一致事务、易发余额不足半成功卡单的难题，采用\textbf{整单预冻结资金（类 TCC）+ 事件驱动异步出款与失败反向补偿}，保障日均 \textbf{60 万笔} 多渠道退款\textbf{零卡单、零资损}。}
+        \resumeItem{双层状态机与高并发无锁幂等}
+          {拆分\textbf{整单/渠道两级状态机}解耦内外部视图；下游高并发消费基于\textbf{状态增量}去重商户回调、凭\textbf{乐观版本号（CAS）无锁写账单}防乱序覆盖，配合离线对账实现全量切流\textbf{零错账、零漏重通知}。}
+      \resumeSubItemListEnd
   \resumeSubHeadingListEnd
 
 
@@ -145,7 +162,7 @@
 
     \resumeSubheading
       {腾讯\;· \;WXG}{2024年7月 - 2024年8月}
-      {后端开发工程师}{}
+      {后端开发}{}
       \resumeItemListStart
         \resumeItem{CQRS 架构重构分账关系链路}
           {针对高读场景（读 1.1 亿/天、读写比 2000:1）MySQL 稳定性及列表查询瓶颈，\textbf{CQRS} 重构为分布式 KV 读写、异步同步 ES 列表查。迁移采用“先增量后存量”：KV/ES 经\textbf{消息队列}订阅 MySQL 变更，多进程限频扫库，全量对账；切库按“切列表$\rightarrow$\textbf{双读切写}$\rightarrow$切点查”灰度切至 KV。完成 \textbf{4700 万}数据迁移零故障零错账，核心读 P99 延迟降 \textbf{70\%} 至 \textbf{15ms}，支撑运营侧分页上线。}
@@ -156,7 +173,7 @@
       
     \resumeSubheading
       {阿里巴巴\;· \;智能信息}{2023年5月 - 2024年1月}
-      {后端开发工程师}{}
+      {后端开发}{}
       \resumeItemListStart
         \resumeItem{夸克搜索 LLM 新链路与下游负载均衡优化}
           {参与夸克搜索接入 LLM 的链路重构与升级，针对聚合服务调用下游大模型时机器负载不均、延迟波动大的问题，基于\textbf{一致性哈希}按权重分发流量，结合\textbf{滑动窗口}与 \textbf{EMA 算法}动态调权，并引入异常探测与按延迟区间\textbf{限流}，将机器间延迟差距从 \textbf{110 ms} 降至 \textbf{30 ms}。}
@@ -187,7 +204,7 @@
 
 %     \resumeSubheading
 %       {字节跳动\;· \;抖音支付}{2020年11月 - 2021年1月}
-%       {后端开发工程师}{}
+%       {后端开发}{}
 %       \resumeItemListStart
 %         \resumeItem{实现保险平台第三方聊天记录同步功能}
 %           {保险顾问与客户聊天发生于企业微信，开发多协程应用，使用定时任务每日请求企微聊天记录接口同步到本地数据库，上线后日处理超过 \textbf{10,000} 条记录。}
