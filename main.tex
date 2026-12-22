@@ -132,24 +132,30 @@
   \resumeSubHeadingListStart
     \resumeSubheading
       {腾讯\;· \;WXG}{2025年7月 - 至今}
-      {AI全栈开发}{}
+      {AI Agent开发}{}
 
       \resumeProjectHeading{商业退款需求全流程研发 Agent}
-        {面向商业退款跨微服务复杂研发场景构建全流程闭环 Agent，支撑常规跨服务需求端到端交付周期缩短 \textbf{50\%+}。}
+        {针对支付退款跨微服务链路深、私有状态机约束严且资金安全零容忍，通用单会话 Agent 易上下文污染与越界修改的痛点，主导构建研发全流程闭环 Agent，常规跨服务需求端到端交付周期缩短 \textbf{50\%+}。}
       \resumeSubItemListStart
-        \resumeItem{多阶段上下文隔离编排}
-          {针对跨服务大项目在通用 Agent 单会话下易发生细节污染、上下文爆炸的问题，基于 \textbf{OpenCode} 构建研发闭环 Agent，拆分需求/方案/开发/测试/灰度五阶段独立会话由 \textbf{SuperAgent} 编排，阶段产物直落需求、文档、Git 与发布系统并在边界设 \textbf{Human-in-the-Loop} 确认点；单需求上下文压缩次数下降 \textbf{80\%+}，需求实现覆盖率由 \textbf{30\%} 提升至 \textbf{90\%+}，将组合支付开发周期从 \textbf{2 个月}压缩至 \textbf{3 周}。}
-        \resumeItem{领域知识库、离线 Dream 自愈与 Eval 评测}
-          {针对支付领域知识欠缺且静态记忆易漂移的问题，建立\textbf{分层业务知识库}与沙箱精确检索工具；搭建离线异步 \textbf{Dream 机制}回放执行轨迹并与代码事实交叉核验，自动纠偏错误记忆、沉淀根因规则；构建历史真实需求与缺陷 \textbf{Eval 评测集}度量迭代，Eval 集 Pass@1 由裸跑 \textbf{42\%} 经知识库提至 \textbf{62\%}，引入 Dream 持续自更新后再提升至 \textbf{74\%}。}
+        \resumeItem{多阶段上下文隔离编排与失败降级}
+          {参考 \textbf{OpenCode} / Claude Code 架构，由 \textbf{SuperAgent} 编排需求/方案/开发/测试/灰度五阶段隔离会话，以结构化契约产物替代全量历史传递并直落需求、文档、Git 与发布系统；在沙箱编译单测回路设\textbf{失败熔断回退}与关键资金节点 \textbf{Human-in-the-Loop} 门禁，单需求上下文压缩次数下降 \textbf{80\%+}，显著削减长会话无效 Token 消耗。}
+        \resumeItem{渐进式分层知识架构与沙箱精确检索}
+          {弃用强逻辑代码场景下召回模糊的传统向量 RAG 及易拉低指令遵循度的全量 Prompt 注入，构建\textbf{“顶层极简索引 + 底层跨服务知识库下沉”}的分层架构，配合受限沙箱内的代码符号与正则精确检索工具按需加载上下文，复杂需求约束实现覆盖率由 \textbf{30\%} 提升至 \textbf{90\%+}。}
+        \resumeItem{离线异步 Dream 记忆自愈机制}
+          {针对在线记笔记易将错误假设固化、随代码演进发生静态记忆漂移与断链的问题，搭建离线异步 \textbf{Dream 机制}回放历史执行轨迹并与最新代码事实交叉核验，自动纠偏错误记忆、消冗压缩顶层上下文并沉淀高频根因避坑规则，实现跨会话知识自更新闭环。}
+        \resumeItem{真实缺陷 Eval 评测体系与演进度量}
+          {采集历史真实跨服务需求与线上缺陷构建离线 \textbf{Eval 评测集}与自动化回归流水线驱动迭代：端到端 Pass@1 由裸跑 \textbf{42\%} 经分层知识检索提至 \textbf{62\%}，引入 Dream 自愈后进一步提升至 \textbf{74\%}，将同类复杂多渠道接入研发周期较历史排期由 \textbf{2 个月}压缩至 \textbf{3 周}。}
       \resumeSubItemListEnd
 
       \resumeProjectHeading{组合支付商业退款架构设计与落地}
-        {负责微信支付境内外商业退款及客服垫付适配 1:N 多渠道扣款；支撑全场景组合支付单日交易破 \textbf{13 亿元}、\textbf{60 万笔}。}
+        {主导微信支付境内外商业退款及客服垫付多资金池清算架构，对外保持存量商户单笔退款接口零改造兼容，底层解耦 1:N 异构渠道出款；支撑全场景组合支付单日交易破 \textbf{13 亿元}、\textbf{60 万笔}。}
       \resumeSubItemListStart
         \resumeItem{跨渠道异步资金一致性}
-          {针对多渠道跨行退款无强一致事务、易发余额不足半成功卡单的难题，采用整单预冻结资金（类 \textbf{TCC}）+ \textbf{事件驱动}异步出款与失败反向补偿，保障日均 \textbf{60 万笔}多渠道退款零卡单、零资损。}
+          {针对多渠道跨行退款无强一致事务、并发易超退及单边失败卡单的难题，采用整单预冻结资金（类 \textbf{TCC}）+ \textbf{事件驱动}异步出款与失败反向补偿兜底，保障全量多渠道退款与垫付清算零卡单、零资损。}
         \resumeItem{双层状态机与高并发无锁幂等}
-          {拆分整单/渠道\textbf{两级状态机}解耦内外部视图；下游高并发消费基于状态增量去重商户回调、凭\textbf{乐观版本号（CAS）}无锁写账单防乱序覆盖，配合离线对账实现全量切流零错账、零漏重通知。}
+          {抽象整单/渠道\textbf{两级状态机}解耦内外部视图，双层工厂物理隔离存量热路径零损耗；下游基于事件 \textbf{Delta 状态增量}防漏重回调、凭\textbf{乐观版本号（CAS）}无锁写账单规避锁竞争并防乱序覆盖，配合离线对账实现零错账、零漏重通知。}
+        \resumeItem{客服垫付多渠道清算与追偿闭环}
+          {针对境外客诉先行垫付与事后追偿，复用 25 位单号预留位确定性编码渠道单号免发号器防碰撞；设计兼容存量防篡改签名（DataMac）的标量 JSON 与内存展开双层存储模型，打通先行垫付、争议终态与强制扣款追偿闭环。}
       \resumeSubItemListEnd
   \resumeSubHeadingListEnd
 
@@ -165,7 +171,7 @@
       {后端开发}{}
       \resumeItemListStart
         \resumeItem{CQRS 架构重构分账关系链路}
-          {针对高读场景（读 1.1 亿/天、读写比 2000:1）MySQL 稳定性及列表查询瓶颈，\textbf{CQRS} 重构为分布式 KV 读写、异步同步 ES 列表查。迁移采用“先增量后存量”：KV/ES 经\textbf{消息队列}订阅 MySQL 变更，多进程限频扫库，全量对账；切库按“切列表$\rightarrow$\textbf{双读切写}$\rightarrow$切点查”灰度切至 KV。完成 \textbf{4700 万}数据迁移零故障零错账，核心读 P99 延迟降 \textbf{70\%} 至 \textbf{15ms}，支撑运营侧分页上线。}
+          {针对高读场景（读 1.1 亿/天、读写比 2000:1）下 MySQL 细粒度分片故障切换慢且无法跨分片分页查询的瓶颈，参与 \textbf{CQRS} 重构（分布式 KV 承接读写、异步同步 ES 承接列表查），负责存增量迁移、对账与灰度切流：经\textbf{消息队列}先订增量再多进程限频扫存量并凭版本校验防覆盖，配合全量对账按“切列表$\rightarrow$\textbf{双读切写}$\rightarrow$切点查”平滑切流，完成 \textbf{4700 万}数据迁移零故障零错账，核心读 P99 延迟降 \textbf{70\%} 至 \textbf{15ms}。}
         % 原文备份：
         % \resumeItem{使用CQRS架构重构分账关系链路实现读写查分离}
         %   {MySQL分片多总故障率高，切换慢，且数据细粒度分片后无法列表查询，故使用读查责任分离架构重构，写与普通读逻辑使用分布式小表存储KV，列表查逻辑使用ES，修改数据通过消息队列同步。 使用\textbf{多进程}脚本与\textbf{消息队列}PhxQueue，DB同步增量与存量数据至KV与ES，进行\textbf{对账}保证数据正确，并完成DB到KV与ES的\textbf{数据库切换}。构建链路通过\textbf{消息队列}PhxQueue异步同步KV增量数据至ES。}
@@ -218,15 +224,13 @@
 \section{专业技能}
     \resumeSubHeadingListStart
     \small{
-        \item \textbf{MySQL}: 熟悉数据库核心概念，包括\textbf{索引}、\textbf{事务}、\textbf{MVCC}、\textbf{锁机制}以及\textbf{数据库日志}、\textbf{慢查询优化}
+        \item \textbf{AI Agent 工程}: 深入理解 Agent Loop 与多智能体隔离编排（SuperAgent / Context 压缩治理）、渐进式分层记忆与离线 \textbf{Dream} 自愈机制、受限沙箱工具链及离线 \textbf{Eval} 评测体系；熟悉 \textbf{OpenCode}、\textbf{Claude Code} 等架构实现
         \vspace{-7pt}
-        \item \textbf{Redis}: 熟悉使用Redis,熟悉\textbf{常用数据类型和结构}，了解\textbf{缓存雪崩}、\textbf{缓存击穿}、\textbf{缓存穿透}问题，\textbf{双写一致性方案}
+        \item \textbf{分布式与支付架构}: 具备金融级高并发系统落地经验，掌握分布式资金一致性（类 \textbf{TCC} 预冻结、事件驱动补偿、多级状态机）、\textbf{CAS} 无锁幂等、\textbf{CQRS} 读写查分离及大规模数据不停机平滑迁移与对账体系
         \vspace{-7pt}
-        \item \textbf{Kafka}: 熟悉\textbf{消息队列}的实现原理和使用场景，掌握\textbf{Kafka}的基本原理、概念和操作
+        \item \textbf{存储与中间件}: 熟悉 \textbf{MySQL}（索引、事务与 \textbf{MVCC}、锁机制与慢查调优）、\textbf{Redis}（核心数据结构、高可用缓存与双写一致性）、分布式 KV、\textbf{Elasticsearch} 检索及 \textbf{Kafka} / PhxQueue 消息队列
         \vspace{-7pt}
-        \item \textbf{操作系统}: 熟悉操作系统基础概念，包括\textbf{进程与线程}的区别与调度、\textbf{分页分表}、\textbf{IO多路复用}
-        \vspace{-7pt}
-        \item \textbf{网络协议}: 熟悉\textbf{HTTP}不同版本、\textbf{HTTPS}加密以及\textbf{TCP}三次握手、四次挥手、拥塞控制等
+        \item \textbf{编程语言与基础}: 熟练掌握 \textbf{C++}、\textbf{Python}、\textbf{Java}，熟悉 Linux 系统编程（进程/线程调度、虚拟内存与分页分段、\textbf{I/O 多路复用}）及网络协议（HTTP/HTTPS、TCP 可靠传输与拥塞控制）
     }
     \resumeSubHeadingListEnd
 
