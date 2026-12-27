@@ -147,7 +147,7 @@
         \resumeItem{跨会话与单会话 Harness 改造}
           {\textbf{跨会话层}以需求至灰度五阶段状态机编排隔离会话，设\textbf{失败打回熔断与单测防改}等边界约束，产物直通需求/文档/Git；\textbf{单会话层}基于 OpenCode 深度定制：增加\textbf{工具层读写分区调度与风险分级}机制；重构压缩链路，引入\textbf{缓存冷掉/预压缩失效微压缩}，工具截断改为\textbf{双端裁剪}（适配 C++ 编译）；按任务路由模型与推理档位，增加\textbf{重试升级与跨模型降级}机制；支持 \textbf{HITL 节点跨天回调挂起恢复}，\textbf{单需求 Token 成本与耗时均降 1/8}。}
         \resumeItem{Agent Memory 与离线 Dream 机制}
-          {参照 Anthropic Agent Memory 四层结构（轨迹$\rightarrow$笔记$\rightarrow$知识地图$\rightarrow$顶层注入）：在\textbf{知识地图层}弃用向量 RAG，构建 Git 只读快照版\textbf{分层领域知识库}，融合必读规范挂载、业务/通用文档双池召回与受限只读检索，以极简索引注入上下文并追踪召回-读取转化率；搭离线异步 \textbf{Dream} 回放轨迹核验代码事实、纠偏断链并经 MR 更新知识库，单任务平均人工介入次数 \textbf{20+$\rightarrow$3.74}。}
+          {参照 Anthropic Agent Memory 四层结构（轨迹$\rightarrow$笔记$\rightarrow$知识地图$\rightarrow$顶层注入）：在\textbf{知识地图层}弃用向量 RAG，构建 Git 只读快照版\textbf{分层领域知识库}，融合必读规范挂载、业务/通用文档双池召回与受限只读检索，以极简索引注入上下文并追踪召回-读取转化率；搭离线异步 \textbf{Dream} 回放轨迹核验代码事实、纠偏断链并经 MR 更新知识库实现\textbf{Memory Evolve}，单任务平均人工介入次数 \textbf{20+$\rightarrow$3.74}。}
         \resumeItem{可验证 Eval 评测与数据闭环}
           {参照 \textbf{SWE-bench} 沉淀 \textbf{40+} 真实退款需求，建冻结代码与知识库的 \textbf{FAIL\_TO\_PASS} 沙箱环境；随使用扩充纠偏与失败用例；以评测归因驱动 Harness/知识迭代，Pass@1 \textbf{28\%$\rightarrow$72\%}。}
       \resumeSubItemListEnd
