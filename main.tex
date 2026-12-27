@@ -77,6 +77,13 @@
     \end{tabular*}\vspace{-5pt}
 }
 
+\newcommand{\resumeSubheadingSingle}[3]{
+  \vspace{-1pt}\item
+    \begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      \textbf{#1}{\mdseries\;· \;#2} & #3 \\
+    \end{tabular*}\vspace{-5pt}
+}
+
 \newcommand{\resumeSubSubheading}[2]{
     \begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}
       \textit{\small#1} & \textit{\small #2} \\
@@ -92,12 +99,12 @@
 \newcommand{\resumeItemListStart}{\begin{itemize}}
 \newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-5pt}}
 \newcommand{\resumeProjectHeading}[2]{
-  \par\vspace{3pt}
-  \noindent{\small\textbf{#1}}\par\vspace{1pt}
+  \par\vspace{0pt}
+  \noindent{\small\textbf{#1}}\\[1pt]
   \noindent{\small #2}\par\vspace{-3pt}
 }
 \newcommand{\resumeSubItemListStart}{\begin{itemize}[leftmargin=1.2em, label=\textbullet, itemsep=1pt, parsep=0pt, topsep=2pt]}
-\newcommand{\resumeSubItemListEnd}{\end{itemize}\vspace{-3pt}}
+\newcommand{\resumeSubItemListEnd}{\end{itemize}\vspace{-4pt}}
 
 %-------------------------------------------
 %%%%%%  CV STARTS HERE  %%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -108,7 +115,7 @@
 \begin{center}
     \textbf{\huge 聂文龙} \\ % Centered name
     \vspace{1mm} % Adjust the vertical space to your liking
-     电话: 19042551071 $\cdot$ 邮箱: peachlong17@gmail.com
+     电话: 17328621563 $\cdot$ 邮箱: peachlong17@gmail.com
 \end{center}
 
 
@@ -118,11 +125,11 @@
   \resumeSubHeadingListStart
     \resumeSubheading
       {英属哥伦比亚大学UBC（QS No.34）}{2022年9月 - 2025年5月}
-      {计算机工程 $\cdot$ 硕士, 均分：92}{}
+      {计算机工程 $\cdot$ 硕士}{}
       \vspace{-5pt}
     \resumeSubheading
       {中山大学}{2017年9月 - 2021年6月}
-      {计算机科学与技术 $\cdot$ 学士, 中山大学一等奖学金、二等奖学金, 排名：10 / 188}{}
+      {计算机科学与技术 $\cdot$ 本科, 中山大学一等奖学金、二等奖学金}{}
   \resumeSubHeadingListEnd
 
 
@@ -130,33 +137,33 @@
 %-----------WORK EXPERIENCE-----------------
 \section{工作经历}
   \resumeSubHeadingListStart
-    \resumeSubheading
-      {腾讯\;· \;WXG}{2025年7月 - 至今}
-      {AI Agent开发}{}
+    \resumeSubheadingSingle
+      {腾讯\;· \;WXG}{AI Agent Harness 工程师}{2025年7月 - 至今}
 
       \resumeProjectHeading{商业退款需求全流程研发 Agent}
-        {针对支付退款跨微服务链路深、私有状态机约束严且资金安全零容忍，通用单会话 Agent 易上下文污染与越界修改的痛点，主导构建研发全流程闭环 Agent，常规跨服务需求端到端交付周期缩短 \textbf{50\%+}。}
+        {面向退款业务百万行 C++ 跨微服务场景，主导构建确定性 \textbf{Harness}、\textbf{Agent Memory} 与评测闭环，交付周期缩 \textbf{50\%+}。}
       \resumeSubItemListStart
-        \resumeItem{多阶段上下文隔离编排与失败降级}
-          {参考 \textbf{OpenCode} / Claude Code 架构，由 \textbf{SuperAgent} 编排需求/方案/开发/测试/灰度五阶段隔离会话，以结构化契约产物替代全量历史传递并直落需求、文档、Git 与发布系统；在沙箱编译单测回路设\textbf{失败熔断回退}与关键资金节点 \textbf{Human-in-the-Loop} 门禁，单需求上下文压缩次数下降 \textbf{80\%+}，显著削减长会话无效 Token 消耗。}
-        \resumeItem{渐进式分层知识架构与沙箱精确检索}
-          {弃用强逻辑代码场景下召回模糊的传统向量 RAG 及易拉低指令遵循度的全量 Prompt 注入，构建\textbf{“顶层极简索引 + 底层跨服务知识库下沉”}的分层架构，配合受限沙箱内的代码符号与正则精确检索工具按需加载上下文，复杂需求约束实现覆盖率由 \textbf{30\%} 提升至 \textbf{90\%+}。}
-        \resumeItem{离线异步 Dream 记忆自愈机制}
-          {针对在线记笔记易将错误假设固化、随代码演进发生静态记忆漂移与断链的问题，搭建离线异步 \textbf{Dream 机制}回放历史执行轨迹并与最新代码事实交叉核验，自动纠偏错误记忆、消冗压缩顶层上下文并沉淀高频根因避坑规则，实现跨会话知识自更新闭环。}
-        \resumeItem{真实缺陷 Eval 评测体系与演进度量}
-          {采集历史真实跨服务需求与线上缺陷构建离线 \textbf{Eval 评测集}与自动化回归流水线驱动迭代：端到端 Pass@1 由裸跑 \textbf{42\%} 经分层知识检索提至 \textbf{62\%}，引入 Dream 自愈后进一步提升至 \textbf{74\%}，将同类复杂多渠道接入研发周期较历史排期由 \textbf{2 个月}压缩至 \textbf{3 周}。}
+        \setlength{\itemsep}{5pt}
+        \resumeItem{跨会话与单会话 Harness 改造}
+          {\textbf{跨会话层}以需求至灰度五阶段状态机编排隔离会话，设\textbf{失败打回熔断与单测防改}等边界约束，产物直通需求/文档/Git；\textbf{单会话层}基于 OpenCode 深度定制：增加\textbf{工具层读写分区调度与风险分级}机制；重构压缩链路，引入\textbf{缓存冷掉/预压缩失效微压缩}，工具截断改为\textbf{双端裁剪}（适配 C++ 编译）；按任务路由模型与推理档位，增加\textbf{重试升级与跨模型降级}机制；支持 \textbf{HITL 节点跨天回调挂起恢复}，\textbf{单需求 Token 成本与耗时均降 1/8}。}
+        \resumeItem{Agent Memory 与离线 Dream 机制}
+          {参照 Anthropic Agent Memory 四层结构（轨迹$\rightarrow$笔记$\rightarrow$知识地图$\rightarrow$顶层注入）：在\textbf{知识地图层}弃用向量 RAG，构建 Git 只读快照版\textbf{分层领域知识库}，融合必读规范挂载、业务/通用文档双池召回与受限只读检索，以极简索引注入上下文并追踪召回-读取转化率；搭离线异步 \textbf{Dream} 回放轨迹核验代码事实、纠偏断链并经 MR 更新知识库，单任务平均人工介入次数 \textbf{20+$\rightarrow$3.74}。}
+        \resumeItem{可验证 Eval 评测与数据闭环}
+          {参照 \textbf{SWE-bench} 沉淀 \textbf{40+} 真实退款需求，建冻结代码与知识库的 \textbf{FAIL\_TO\_PASS} 沙箱环境；随使用扩充纠偏与失败用例；以评测归因驱动 Harness/知识迭代，Pass@1 \textbf{28\%$\rightarrow$72\%}。}
       \resumeSubItemListEnd
 
+      \vspace{-6pt}
       \resumeProjectHeading{组合支付商业退款架构设计与落地}
-        {主导微信支付境内外商业退款及客服垫付多资金池清算架构，对外保持存量商户单笔退款接口零改造兼容，底层解耦 1:N 异构渠道出款；支撑全场景组合支付单日交易破 \textbf{13 亿元}、\textbf{60 万笔}。}
-      \resumeSubItemListStart
-        \resumeItem{跨渠道异步资金一致性}
-          {针对多渠道跨行退款无强一致事务、并发易超退及单边失败卡单的难题，采用整单预冻结资金（类 \textbf{TCC}）+ \textbf{事件驱动}异步出款与失败反向补偿兜底，保障全量多渠道退款与垫付清算零卡单、零资损。}
-        \resumeItem{双层状态机与高并发无锁幂等}
-          {抽象整单/渠道\textbf{两级状态机}解耦内外部视图，双层工厂物理隔离存量热路径零损耗；下游基于事件 \textbf{Delta 状态增量}防漏重回调、凭\textbf{乐观版本号（CAS）}无锁写账单规避锁竞争并防乱序覆盖，配合离线对账实现零错账、零漏重通知。}
-        \resumeItem{客服垫付多渠道清算与追偿闭环}
-          {针对境外客诉先行垫付与事后追偿，复用 25 位单号预留位确定性编码渠道单号免发号器防碰撞；设计兼容存量防篡改签名（DataMac）的标量 JSON 与内存展开双层存储模型，打通先行垫付、争议终态与强制扣款追偿闭环。}
-      \resumeSubItemListEnd
+        {参与微信支付境内外商业退款 1:N 多渠道清算：以类 \textbf{TCC} 整单预冻结与异步补偿防超退卡单；拆分整单/渠道\textbf{两级状态机}隔离局部异常与重试，下沉渠道明细并聚合外部视图保商户零改造兼容；以状态增量去重回调、\textbf{CAS} 无锁写账单及离线对账防并发乱序，支撑日均 \textbf{9000 万/4 万+ 笔}退款零资损，借研发 Agent 将周期由 \textbf{2 个月}压至 \textbf{3 周}。}
+      % 业务细节备份（面偏后端/业务岗位时可取消注释恢复）：
+      % \resumeSubItemListStart
+      %   \resumeItem{跨渠道异步资金一致性}
+      %     {针对多渠道跨行退款无强一致事务、并发易超退及单边失败卡单的难题，采用整单预冻结资金（类 \textbf{TCC}）+ \textbf{事件驱动}异步出款与失败反向补偿兜底，保障全量多渠道退款与垫付清算零卡单、零资损。}
+      %   \resumeItem{双层状态机与高并发无锁幂等}
+      %     {抽象整单/渠道\textbf{两级状态机}解耦内外部视图，双层工厂物理隔离存量热路径零损耗；下游基于事件 \textbf{Delta 状态增量}防漏重回调、凭\textbf{乐观版本号（CAS）}无锁写账单规避锁竞争并防乱序覆盖，配合离线对账实现零错账、零漏重通知。}
+      %   \resumeItem{客服垫付多渠道清算与追偿闭环}
+      %     {针对境外客诉先行垫付与事后追偿，复用 25 位单号预留位确定性编码渠道单号免发号器防碰撞；设计兼容存量防篡改签名（DataMac）的标量 JSON 与内存展开双层存储模型，打通先行垫付、争议终态与强制扣款追偿闭环。}
+      % \resumeSubItemListEnd
   \resumeSubHeadingListEnd
 
 
@@ -166,23 +173,27 @@
   \resumeSubHeadingListStart
 
 
-    \resumeSubheading
-      {腾讯\;· \;WXG}{2024年7月 - 2024年8月}
-      {后端开发}{}
-      \resumeItemListStart
+    \resumeSubheadingSingle
+      {腾讯\;· \;WXG}{后端开发}{2024年7月 - 2024年8月}
+      \resumeSubItemListStart
         \resumeItem{CQRS 架构重构分账关系链路}
-          {针对高读场景（读 1.1 亿/天、读写比 2000:1）下 MySQL 细粒度分片故障切换慢且无法跨分片分页查询的瓶颈，参与 \textbf{CQRS} 重构（分布式 KV 承接读写、异步同步 ES 承接列表查），负责存增量迁移、对账与灰度切流：经\textbf{消息队列}先订增量再多进程限频扫存量并凭版本校验防覆盖，配合全量对账按“切列表$\rightarrow$\textbf{双读切写}$\rightarrow$切点查”平滑切流，完成 \textbf{4700 万}数据迁移零故障零错账，核心读 P99 延迟降 \textbf{70\%} 至 \textbf{15ms}。}
+          {针对高读（1.1 亿/天）下 MySQL 分片故障切换慢且无法分页查的瓶颈，参与 \textbf{CQRS} 重构（分布式 KV 读写 + MQ 异步同步 ES 列表查），负责先增量后存量迁移（版本校验防覆盖）、全量对账与“切列表$\rightarrow$\textbf{双读切写}$\rightarrow$切点查”灰度，完成 \textbf{4700 万}数据零故障迁移，核心读 P99 降 \textbf{70\%} 至 \textbf{15ms}。}
+        % 详版备份：
+        % \resumeItem{CQRS 架构重构分账关系链路}
+        %   {针对高读场景（读 1.1 亿/天、读写比 2000:1）下 MySQL 细粒度分片故障切换慢且无法跨分片分页查询的瓶颈，参与 \textbf{CQRS} 重构（分布式 KV 承接读写、异步同步 ES 承接列表查），负责存增量迁移、对账与灰度切流：经\textbf{消息队列}先订增量再多进程限频扫存量并凭版本校验防覆盖，配合全量对账按“切列表$\rightarrow$\textbf{双读切写}$\rightarrow$切点查”平滑切流，完成 \textbf{4700 万}数据迁移零故障零错账，核心读 P99 延迟降 \textbf{70\%} 至 \textbf{15ms}。}
         % 原文备份：
         % \resumeItem{使用CQRS架构重构分账关系链路实现读写查分离}
         %   {MySQL分片多总故障率高，切换慢，且数据细粒度分片后无法列表查询，故使用读查责任分离架构重构，写与普通读逻辑使用分布式小表存储KV，列表查逻辑使用ES，修改数据通过消息队列同步。 使用\textbf{多进程}脚本与\textbf{消息队列}PhxQueue，DB同步增量与存量数据至KV与ES，进行\textbf{对账}保证数据正确，并完成DB到KV与ES的\textbf{数据库切换}。构建链路通过\textbf{消息队列}PhxQueue异步同步KV增量数据至ES。}
-      \resumeItemListEnd
+      \resumeSubItemListEnd
       
-    \resumeSubheading
-      {阿里巴巴\;· \;智能信息}{2023年5月 - 2024年1月}
-      {后端开发}{}
-      \resumeItemListStart
-        \resumeItem{夸克搜索 LLM 新链路与下游负载均衡优化}
-          {参与夸克搜索接入 LLM 的链路重构与升级，针对聚合服务调用下游大模型时机器负载不均、延迟波动大的问题，基于\textbf{一致性哈希}按权重分发流量，结合\textbf{滑动窗口}与 \textbf{EMA 算法}动态调权，并引入异常探测与按延迟区间\textbf{限流}，将机器间延迟差距从 \textbf{110 ms} 降至 \textbf{30 ms}。}
+    \resumeSubheadingSingle
+      {阿里巴巴\;· \;智能信息}{后端开发}{2023年5月 - 2024年1月}
+      \resumeSubItemListStart
+        \resumeItem{夸克 LLM 链路}
+          {参与夸克搜索接入 LLM 升级，基于\textbf{一致性哈希}与 \textbf{EMA} 动态调权限流，延迟差距 \textbf{110ms$\rightarrow$30ms}。}
+        % 详版备份：
+        % \resumeItem{夸克搜索 LLM 新链路与下游负载均衡优化}
+        %   {参与夸克搜索接入 LLM 的链路重构与升级，针对聚合服务调用下游大模型时机器负载不均、延迟波动大的问题，基于\textbf{一致性哈希}按权重分发流量，结合\textbf{滑动窗口}与 \textbf{EMA 算法}动态调权，并引入异常探测与按延迟区间\textbf{限流}，将机器间延迟差距从 \textbf{110 ms} 降至 \textbf{30 ms}。}
         % 原文备份：
         % \resumeItemSecond{}
         %   {参与夸克搜索加入 LLM 模型时的业务开发，由于 LLM 加入，需要从聚合服务开始构建新的链路并进行优化升级。}
@@ -192,7 +203,7 @@
         %   {为了减小缓存迁移时的命中率波动，需要逐步分流。开发组件应用\textbf{策略模式}采用不同分流节奏，通过分桶将流量分流至不同机房上。缓存迁移云上机房过程，命中率降幅小于\textbf{3个百分点}。}
         % \resumeItem{封装 Redis 池为 Redis 接口}
         %   {为了提高服务对 Redis 访问能力，为 Redis 库建立\textbf{连接池}，池内实现自动维护连接，同时封装成简单的 Redis 读写接口。实际使用中，组件在原先十几毫秒基础上降低约\textbf{ 10ms }延迟。}
-      \resumeItemListEnd
+      \resumeSubItemListEnd
 
 % 主要参与夸克在加入自研的类 chatgpt 产品时的搜索架构改动和插件开发。
 
@@ -224,13 +235,13 @@
 \section{专业技能}
     \resumeSubHeadingListStart
     \small{
-        \item \textbf{AI Agent 工程}: 深入理解 Agent Loop 与多智能体隔离编排（SuperAgent / Context 压缩治理）、渐进式分层记忆与离线 \textbf{Dream} 自愈机制、受限沙箱工具链及离线 \textbf{Eval} 评测体系；熟悉 \textbf{OpenCode}、\textbf{Claude Code} 等架构实现
+        \item \textbf{Agent Harness}: 研读 \textbf{OpenCode}/\textbf{Claude Code} 架构，具备 Agent Loop、状态机编排、\textbf{Skills/MCP} 与 HITL 实践
         \vspace{-7pt}
-        \item \textbf{分布式与支付架构}: 具备金融级高并发系统落地经验，掌握分布式资金一致性（类 \textbf{TCC} 预冻结、事件驱动补偿、多级状态机）、\textbf{CAS} 无锁幂等、\textbf{CQRS} 读写查分离及大规模数据不停机平滑迁移与对账体系
+        \item \textbf{Context 与 Memory}: 熟悉 \textbf{Context Engineering}（\textbf{Prompt Cache}/微压缩/RAG），有分层知识库与 \textbf{Dream} 实践
         \vspace{-7pt}
-        \item \textbf{存储与中间件}: 熟悉 \textbf{MySQL}（索引、事务与 \textbf{MVCC}、锁机制与慢查调优）、\textbf{Redis}（核心数据结构、高可用缓存与双写一致性）、分布式 KV、\textbf{Elasticsearch} 检索及 \textbf{Kafka} / PhxQueue 消息队列
+        \item \textbf{Eval 与数据闭环}: 具备 \textbf{SWE-bench} 范式沙箱评测（\textbf{FAIL\_TO\_PASS}）、轨迹回放归因及真实需求/纠偏用例迭代实践
         \vspace{-7pt}
-        \item \textbf{编程语言与基础}: 熟练掌握 \textbf{C++}、\textbf{Python}、\textbf{Java}，熟悉 Linux 系统编程（进程/线程调度、虚拟内存与分页分段、\textbf{I/O 多路复用}）及网络协议（HTTP/HTTPS、TCP 可靠传输与拥塞控制）
+        \item \textbf{语言与后端}: 主力语言 \textbf{C++}；具备高并发一致性架构（TCC/状态机/CAS/CQRS/MQ）实践，熟悉 \textbf{MySQL} 与 \textbf{Redis}
     }
     \resumeSubHeadingListEnd
 
