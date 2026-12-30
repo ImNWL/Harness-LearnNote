@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>上下文管理与压缩机制深潜 — OpenCode · Claude Code · Codex</title>
+  <style>
+    :root {
+      --bg: #fbfbfd;
+      --bg-secondary: #f5f5f7;
+      --card: #ffffff;
+      --text: #1d1d1f;
+      --text-secondary: #515154;
+      --text-tertiary: #86868b;
+      --border: rgba(0, 0, 0, 0.08);
+      --border-subtle: rgba(0, 0, 0, 0.05);
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.03), 0 1px 2px rgba(0, 0, 0, 0.02);
+      --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.045), 0 2px 8px rgba(0, 0, 0, 0.025);
+      --accent: #0071e3;
+      --accent-soft: rgba(0, 113, 227, 0.09);
+
+      /* Status Badge Palette */
+      --on-bg: rgba(52, 199, 89, 0.12);
+      --on-text: #167934;
+      --off-bg: rgba(255, 149, 0, 0.13);
+      --off-text: #ad5100;
+      --ant-bg: rgba(175, 82, 222, 0.12);
+      --ant-text: #7e22ce;
+      --cond-bg: rgba(0, 113, 227, 0.10);
+      --cond-text: #0066cc;
+      --rem-bg: rgba(255, 59, 48, 0.10);
+      --rem-text: #c92a2a;
+
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-sm: 10px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.68;
+      font-size: 16px;
+      overflow-x: hidden;
+    }
+
+    /* Progress Bar */
+    .progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 0%;
+      background: linear-gradient(90deg, #0071e3, #5ac8fa);
+      z-index: 1000;
+      transition: width 0.08s linear;
+    }
+
+    /* Sticky Frosted Nav */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 900;
+      background: rgba(251, 251, 253, 0.78);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .nav-brand {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav-links::-webkit-scrollbar { display: none; }
+
+    .nav-link {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-decoration: none;
+      padding: 6px 12px;
+      border-radius: 999px;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .nav-link:hover {
+      color: var(--text);
+      background: rgba(0, 0, 0, 0.04);
+    }
+
+    .nav-link.active {
+      color: #ffffff;
+      background: var(--text);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 0 24px 120px;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 84px 0 56px;
+      text-align: left;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 18px;
+    }
+
+    .hero h1 {
+      font-size: clamp(34px, 5vw, 52px);
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.032em;
+      color: var(--text);
+      margin-bottom: 20px;
+    }
+
+    .hero-lead {
+      font-size: 19px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      font-weight: 400;
+      max-width: 720px;
+      margin-bottom: 32px;
+    }
+
+    /* Legend Box */
+    .legend-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px 24px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 28px;
+    }
+
+    .legend-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 12px;
+    }
+
+    .legend-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      line-height: 1.4;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+
+    .badge::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.85;
+    }
+
+    .badge-on { background: var(--on-bg); color: var(--on-text); }
+    .badge-off { background: var(--off-bg); color: var(--off-text); }
+    .badge-ant { background: var(--ant-bg); color: var(--ant-text); }
+    .badge-cond { background: var(--cond-bg); color: var(--cond-text); }
+    .badge-rem { background: var(--rem-bg); color: var(--rem-text); }
+
+    /* Executive Vertical Summary */
+    .exec-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .exec-item {
+      background: var(--bg-secondary);
+      border-radius: var(--radius-md);
+      padding: 18px 22px;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .exec-item:hover {
+      background: #ececf0;
+      transform: translateY(-1px);
+    }
+
+    .exec-num {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      background: #ffffff;
+      border: 1px solid var(--border);
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .exec-body h3 {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      margin-bottom: 4px;
+    }
+
+    .exec-body p {
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    /* Chapter Header */
+    .chapter {
+      padding-top: 88px;
+    }
+
+    .chapter-divider {
+      height: 1px;
+      background: var(--border);
+      margin-bottom: 56px;
+    }
+
+    .chapter-tag {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .chapter h2 {
+      font-size: clamp(28px, 4vw, 38px);
+      font-weight: 700;
+      letter-spacing: -0.028em;
+      line-height: 1.15;
+      margin-bottom: 14px;
+    }
+
+    .chapter-subtitle {
+      font-size: 18px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+      margin-bottom: 32px;
+    }
+
+    /* Philosophy Callout */
+    .callout {
+      background: linear-gradient(180deg, #ffffff 0%, #f8f9fb 100%);
+      border: 1px solid var(--border);
+      border-left: 3.5px solid var(--accent);
+      border-radius: var(--radius-md);
+      padding: 20px 24px;
+      margin-bottom: 28px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .callout-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .callout p {
+      font-size: 15.5px;
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    /* Content Card */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px 30px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card h3 {
+      font-size: 20px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .card p {
+      font-size: 15.5px;
+      color: var(--text-secondary);
+      margin-bottom: 14px;
+    }
+
+    .card p:last-child {
+      margin-bottom: 0;
+    }
+
+    .card ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      margin-top: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card li {
+      position: relative;
+      padding-left: 18px;
+      font-size: 15px;
+      color: var(--text-secondary);
+      line-height: 1.62;
+    }
+
+    .card li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 10px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #c7c7cc;
+    }
+
+    .card strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    /* Inline Code & Source Tag */
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.86em;
+      background: var(--bg-secondary);
+      color: #1d1d1f;
+      padding: 2px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .src-ref {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-tertiary);
+      margin-top: 8px;
+    }
+
+    /* Formula / Spec Strip (Vertical friendly) */
+    .spec-box {
+      background: var(--bg-secondary);
+      border-radius: var(--radius-sm);
+      padding: 16px 18px;
+      margin: 14px 0;
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--text);
+      overflow-x: auto;
+    }
+
+    .spec-box .comment {
+      color: var(--text-tertiary);
+    }
+
+    /* Vertical Pipeline / Flow */
+    .flow-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 16px 0;
+    }
+
+    .flow-step {
+      background: var(--bg-secondary);
+      border-radius: var(--radius-sm);
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      border: 1px solid transparent;
+    }
+
+    .flow-step-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .flow-step-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .flow-step-desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    /* Interactive Segmented Stepper (OpenCode 5-Level Degradation) */
+    .segmented {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--bg-secondary);
+      padding: 5px;
+      border-radius: 12px;
+      margin: 16px 0 14px;
+    }
+
+    .seg-btn {
+      flex: 1;
+      min-width: 90px;
+      border: none;
+      background: transparent;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .seg-btn:hover {
+      color: var(--text);
+    }
+
+    .seg-btn.active {
+      background: #ffffff;
+      color: var(--text);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    .seg-panel {
+      background: var(--bg-secondary);
+      border-radius: var(--radius-sm);
+      padding: 18px 20px;
+      transition: opacity 0.2s ease;
+    }
+
+    .seg-panel-title {
+      font-size: 15px;
+      font-weight: 650;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .seg-panel-body {
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* Interactive Accordion for Claude Code 8 Tiers */
+    .tier-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 18px 0;
+    }
+
+    .tier-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .tier-item.open {
+      border-color: rgba(0, 113, 227, 0.28);
+      box-shadow: var(--shadow-md);
+    }
+
+    .tier-trigger {
+      width: 100%;
+      background: transparent;
+      border: none;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      text-align: left;
+      font-family: var(--font-sans);
+    }
+
+    .tier-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .tier-index {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-tertiary);
+      background: var(--bg-secondary);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .tier-name {
+      font-size: 15.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .tier-chevron {
+      width: 18px;
+      height: 18px;
+      color: var(--text-tertiary);
+      flex-shrink: 0;
+      transition: transform 0.22s ease;
+    }
+
+    .tier-item.open .tier-chevron {
+      transform: rotate(180deg);
+      color: var(--accent);
+    }
+
+    .tier-content {
+      display: none;
+      padding: 0 20px 18px;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+
+    .tier-item.open .tier-content {
+      display: block;
+      padding-top: 14px;
+    }
+
+    /* Visual Diagram: Instruction Order / Middle-Out / Async Timeline */
+    .visual-box {
+      background: var(--bg-secondary);
+      border-radius: var(--radius-md);
+      padding: 20px 22px;
+      margin: 16px 0;
+    }
+
+    .visual-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 12px;
+    }
+
+    .chip-flow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .chip {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .chip-arrow {
+      color: var(--text-tertiary);
+      font-size: 12px;
+    }
+
+    /* Middle-Out Bar */
+    .mo-bar {
+      display: flex;
+      border-radius: 10px;
+      overflow: hidden;
+      height: 44px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .mo-head {
+      flex: 1;
+      background: rgba(0, 113, 227, 0.14);
+      color: #005bb5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 8px;
+    }
+
+    .mo-mid {
+      flex: 1.1;
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(0, 0, 0, 0.04),
+        rgba(0, 0, 0, 0.04) 6px,
+        rgba(0, 0, 0, 0.08) 6px,
+        rgba(0, 0, 0, 0.08) 12px
+      );
+      color: var(--text-tertiary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .mo-tail {
+      flex: 1;
+      background: rgba(52, 199, 89, 0.16);
+      color: #167934;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 8px;
+    }
+
+    /* Async Suffix Visual */
+    .async-track {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .async-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .async-row-label {
+      width: 96px;
+      flex-shrink: 0;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .async-segments {
+      flex: 1;
+      display: flex;
+      gap: 4px;
+      height: 34px;
+    }
+
+    .seg-prefix {
+      flex: 2;
+      background: rgba(0, 113, 227, 0.13);
+      color: #005bb5;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .seg-suffix {
+      flex: 1;
+      background: rgba(52, 199, 89, 0.16);
+      color: #167934;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .seg-compacted {
+      flex: 0.85;
+      background: #1d1d1f;
+      color: #ffffff;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* Default Status Matrix (Vertical Compact List, NOT wide table) */
+    .status-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 16px;
+      background: var(--bg-secondary);
+      border-radius: var(--radius-sm);
+    }
+
+    .status-row-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .status-row-name {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .status-row-note {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    /* Vertical Synthesis Cards (No horizontal strip!) */
+    .diff-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 26px 28px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .diff-card h3 {
+      font-size: 19px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      margin-bottom: 16px;
+    }
+
+    .diff-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .diff-item {
+      padding: 14px 16px;
+      background: var(--bg-secondary);
+      border-radius: var(--radius-sm);
+    }
+
+    .diff-item-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .dot-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .diff-item p {
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      line-height: 1.58;
+      margin: 0;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 36px 24px 64px;
+      text-align: center;
+      color: var(--text-tertiary);
+      font-size: 13px;
+    }
+
+    @media (max-width: 640px) {
+      .hero { padding: 56px 0 36px; }
+      .card { padding: 22px 20px; }
+      .diff-card { padding: 20px 18px; }
+      .async-row { flex-direction: column; align-items: stretch; gap: 4px; }
+      .async-row-label { width: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-bar" id="progressBar"></div>
+
+  <!-- Frosted Glass Navigation -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <a class="nav-brand" href="#top">Context &amp; Compaction Deep Dive</a>
+      <div class="nav-links">
+        <a class="nav-link" href="#opencode">01 OpenCode</a>
+        <a class="nav-link" href="#cc">02 Claude Code</a>
+        <a class="nav-link" href="#codex">03 Codex</a>
+        <a class="nav-link" href="#synthesis">04 异同与权衡</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container" id="top">
+    <!-- Hero -->
+    <header class="hero">
+      <div class="hero-eyebrow">Source-Code Architecture Study</div>
+      <h1>上下文管理与压缩机制深潜</h1>
+      <p class="hero-lead">
+        基于 <code>Harness-OpenCode</code>（v2 Effect 架构）、<code>Harness-ClaudeCode</code> 与 <code>Harness-Codex</code>（<code>codex-rs</code>）三份真实源码，按顺序拆解它们如何在长对话、KV Prompt Cache 与上下文窗口之间做工程权衡——并明确标出哪些机制<strong>默认开启</strong>、哪些<strong>默认关闭或仅限内部构建</strong>。
+      </p>
+
+      <!-- Status Legend -->
+      <div class="legend-card">
+        <div class="legend-title">功能开关状态图例（严格依据源码默认值）</div>
+        <div class="legend-grid">
+          <div class="legend-item"><span class="badge badge-on">默认开启</span> 开箱即用</div>
+          <div class="legend-item"><span class="badge badge-off">默认关闭 · Flag / 灰度</span> 需 GrowthBook / TOML / 环境变量</div>
+          <div class="legend-item"><span class="badge badge-ant">仅内部构建</span> 编译期 feature 门控，外部版裁剪</div>
+          <div class="legend-item"><span class="badge badge-cond">按模型 / 协议启用</span> 依赖 Provider 能力</div>
+          <div class="legend-item"><span class="badge badge-rem">已移除</span> 架构演进中废弃</div>
+        </div>
+      </div>
+
+      <!-- Vertical Chapter Roadmap -->
+      <div class="exec-stack">
+        <a class="exec-item" href="#opencode">
+          <div class="exec-num">01</div>
+          <div class="exec-body">
+            <h3>OpenCode (v2)：KV-Cache 优先 + Epoch 不可变日志</h3>
+            <p>砍掉 v1 原地 prune，改用 SQLite append-only、Epoch 冻结指令、工具即时落盘、滞回图片裁剪与缓存热读后台预压缩。</p>
+          </div>
+        </a>
+        <a class="exec-item" href="#cc">
+          <div class="exec-num">02</div>
+          <div class="exec-body">
+            <h3>Claude Code (CC)：8 层防御漏斗 + 服务端缓存编辑 + 重度状态恢复</h3>
+            <p>把缓存保护与上下文治理做到极致分层：从落盘截断、三态 Microcompact、零 LLM 的 Session Memory，到压缩后主动恢复 5 文件 / Skill / Plan。</p>
+          </div>
+        </a>
+        <a class="exec-item" href="#codex">
+          <div class="exec-num">03</div>
+          <div class="exec-body">
+            <h3>Codex (codex-rs)：Remote V2 加密压缩 + 推测式异步前缀替换</h3>
+            <p>强绑定 Responses API，主路径用 <code>CompactionTrigger</code> 换取加密隐状态；搭配 50/50 Middle-Out 截断、65% 异步预压缩与 WorldState 重建。</p>
+          </div>
+        </a>
+      </div>
+    </header>
+
+    <!-- ================================================================== -->
+    <!-- CHAPTER 01: OPENCODE                                               -->
+    <!-- ================================================================== -->
+    <section class="chapter" id="opencode">
+      <div class="chapter-divider"></div>
+      <div class="chapter-tag">Chapter 01 · Harness-OpenCode (v2)</div>
+      <h2>OpenCode：一切让位于 KV-Cache 的多模型架构</h2>
+      <p class="chapter-subtitle">
+        v2（Effect 架构）彻底放弃了 v1 的回溯式工具输出裁剪，围绕「前缀绝不原地篡改」重构了存储、指令装配、图片治理与后台预压缩。
+      </p>
+
+      <div class="callout">
+        <div class="callout-label">核心设计哲学</div>
+        <p>
+          OpenCode 面对的是多厂商、多协议生态，无法假设底层模型都支持专有服务端缓存编辑。因此它把<strong>客户端前缀稳定性</strong>作为第一不变式：宁可把大输出立刻落盘外置、宁可提前预计算等撞线再切，也绝不在对话中途修改已经发给 LLM 的历史字节。
+        </p>
+      </div>
+
+      <!-- 1.1 Storage & Epoch -->
+      <div class="card">
+        <div class="card-header">
+          <h3>1. Append-Only 存储与 Epoch 冻结指令</h3>
+          <span class="badge badge-on">默认开启</span>
+        </div>
+        <p>
+          所有消息以 append-only 方式写入 SQLite（<code>session_message</code> 存消息骨架，<code>session_part</code> 拆存 <code>text / reasoning / tool</code>，<code>blob</code> 外置二进制媒体）。压缩从不删除历史记录，读取时 <code>latestCompaction</code> 仅按 <code>seq &gt;= compaction.seq</code> 截断视图。
+        </p>
+        <div class="visual-box">
+          <div class="visual-label">指令前缀按「最共享 → 最私有」排序（最大化跨会话 KV-Cache 复用）</div>
+          <div class="chip-flow">
+            <span class="chip">CodeMode</span><span class="chip-arrow">→</span>
+            <span class="chip">MCP</span><span class="chip-arrow">→</span>
+            <span class="chip">References</span><span class="chip-arrow">→</span>
+            <span class="chip">Skills</span><span class="chip-arrow">→</span>
+            <span class="chip">Discovery (AGENTS.md)</span><span class="chip-arrow">→</span>
+            <span class="chip">Builtins</span><span class="chip-arrow">→</span>
+            <span class="chip">CWD</span><span class="chip-arrow">→</span>
+            <span class="chip">AgentInstructions</span>
+          </div>
+        </div>
+        <ul>
+          <li><strong>Epoch 冻结机制</strong>：<code>InstructionState</code> 冻结本轮 Epoch 的初始系统提示。会话中途如果切换目录、加载新规则或切换 Agent，<strong>不会修改 System Prompt</strong>，而是作为按时间序排列的 <code>system</code> 增量消息追加到对话流中；直到下一次压缩结束触发 <code>advanceEpoch</code>，才把新状态折叠进新的基线。</li>
+          <li><strong>多模型边界隔离</strong>：原生压缩（<code>native.messages</code>）仅在当前 <code>providerID + modelID</code> 匹配时才充当边界；如果用户中途换了模型，回放会自动跳过不兼容的原生检查点，退回到更早的通用文本摘要。</li>
+        </ul>
+        <span class="src-ref">packages/core/src/session/sql.ts · history.ts · context.ts · instruction-state.ts</span>
+      </div>
+
+      <!-- 1.2 Why v1 prune was removed -->
+      <div class="card">
+        <div class="card-header">
+          <h3>2. 为何砍掉 v1 的 Prune？替代的三道防线</h3>
+          <span class="badge badge-rem">v1 compaction.prune 已移除</span>
+        </div>
+        <p>
+          在 <code>config/normalize.ts</code> 中，旧版的 <code>compaction.prune</code> 与 <code>compaction.tail_turns</code> 已被显式拒绝。原地把旧工具输出清空虽然省了 token，却会立刻击穿前缀 KV-Cache，导致下一轮全量重算。v2 用两项<strong>默认开启</strong>的策略替代：
+        </p>
+        <div class="flow-list">
+          <div class="flow-step">
+            <div class="flow-step-top">
+              <span class="flow-step-title">工具输出即时截断与落盘外置</span>
+              <span class="badge badge-on">默认开启</span>
+            </div>
+            <div class="flow-step-desc">
+              工具返回时一旦超过 <code>2,000 行</code> 或 <code>50 KiB</code>（UTF-8），按 grapheme 边界安全截断头部，全文写入 <code>tool-output/tool_&lt;id&gt;</code>（保留 7 天，每小时清理），内联仅保留截断提示与完整路径。后续不再改动。
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-step-top">
+              <span class="flow-step-title">滞回式图片裁剪（Hysteresis Image Bounding）</span>
+              <span class="badge badge-on">默认开启</span>
+            </div>
+            <div class="flow-step-desc">
+              对话中累积的内联图片 base64 超过 <code>25 MiB</code> 才触发清理，一口气从最旧图片裁到 <code>15 MiB</code>（替换为 <code>IMAGE_REMOVED</code>）。中间 <code>10 MiB</code> 的滞回带确保裁剪边界不会每轮抖动，保住两轮裁剪之间的前缀缓存。
+            </div>
+          </div>
+        </div>
+        <span class="src-ref">packages/core/src/tool-output.ts · model-request.ts (L215-244) · config/normalize.ts (L372)</span>
+      </div>
+
+      <!-- 1.3 Budgeting & Precompute -->
+      <div class="card">
+        <div class="card-header">
+          <h3>3. 混合计量、压缩阈值与缓存热读预计算</h3>
+          <span class="badge badge-on">默认开启</span>
+        </div>
+        <p>
+          <code>estimatePrompt</code> 采用<strong>锚点实测 + 尾部估算</strong>：以最近一条同厂商助手消息的真实 API usage 为锚点，叠加之后新增消息及本地工具输出的估算值（按 <code>chars / 4</code>，图片固定 <code>1,500</code>、PDF 固定 <code>2,000</code>）。
+        </p>
+        <div class="spec-box">
+ceiling = window - max(floor(window * 0.15), window &gt;= 32_000 ? 16_000 : 0)
+<span class="comment">// 默认保留 15% 窗口且至少 16k，确保压缩请求本身仍能带上完整前缀命中缓存</span>
+
+precompute_trigger = ceiling - min(60_000, (ceiling - cycleStart) / 2)
+<span class="comment">// 仅当上一条实测消息距今 &lt; (5m TTL - 30s) 时才启动后台预计算</span>
+        </div>
+        <ul>
+          <li><strong>缓存热读门控（<code>precompute</code>）</strong>：<code>compaction.background</code> 默认为 <code>true</code>。提前 60k 触发后台摘要 fiber，但<strong>只在 Prompt Cache 仍然温热时才启动</strong>，避免为了预压缩反付一次全量 cache write。</li>
+          <li><strong>算完先存、撞线秒切</strong>：预计算完成后不会立刻替换当前历史（防止提前破缓存），而是暂存在内存中；待真正触达 <code>ceiling</code> 且后续尾部未超 <code>budget * 0.4</code> 时直接瞬切。</li>
+        </ul>
+        <span class="src-ref">packages/core/src/session/compaction.ts (L119-165, L341-464, L1132-1170)</span>
+      </div>
+
+      <!-- 1.4 Full Compaction & 5-Level Degradation -->
+      <div class="card">
+        <div class="card-header">
+          <h3>4. 全量压缩、动态尾部还原与 5 级渐进降级</h3>
+          <span class="badge badge-on">默认开启</span>
+        </div>
+        <p>
+          全量压缩把摘要指令追加在原对话末尾（复用前缀缓存），要求输出 7 个固定章节（<code>Objective</code>、<code>Requirements</code>、<code>Decisions</code>、<code>Work State</code>、<code>Next Move</code>、<code>Relevant Files ≤15</code>、<code>Important Context</code>）；若模型漏填模板或试图调工具，自动发一次 <code>NUDGE</code> 重试。
+        </p>
+        <p>
+          压缩记录仅保存摘要文本和一个 <code>metadata.keepID</code>（默认保留最近 <code>15,000</code> tokens 对话）。下次加载时动态拼出 <code>&lt;conversation-checkpoint&gt;</code>（含 <code>&lt;summary&gt;</code> 与 <code>&lt;recent-context&gt;</code>），并直接在主循环 <code>continue</code> 续跑，<strong>无需注入合成的 "continue" 消息</strong>。
+        </p>
+        <p>
+          <strong>如果压缩请求本身超窗怎么办？</strong>OpenCode 会从最老轮次开始，按下面 5 个等级逐级无损/有损降级，若仍被 Provider 拒收，则按 <code>SHRINK_STEPS = [0.85, 0.7, 0.5, 0.35]</code> 收缩目标重试 4 次（点击下方切换查看各级别行为）：
+        </p>
+
+        <div class="segmented" id="ocDegradeTabs">
+          <button class="seg-btn active" data-level="0">Level 0</button>
+          <button class="seg-btn" data-level="1">Level 1</button>
+          <button class="seg-btn" data-level="2">Level 2</button>
+          <button class="seg-btn" data-level="3">Level 3</button>
+          <button class="seg-btn" data-level="4">Level 4</button>
+        </div>
+        <div class="seg-panel" id="ocDegradePanel">
+          <div class="seg-panel-title">Level 0 · 完整文本扁平化</div>
+          <div class="seg-panel-body">去掉工具定义、Reasoning、媒体与指令增量，将历史对话扁平化为单条 user 文本记录，保留完整文本、工具调用与工具输出。</div>
+        </div>
+        <span class="src-ref">packages/core/src/session/compaction.ts (L136-141, L632-797) · recent-text.ts</span>
+      </div>
+
+      <!-- 1.5 OpenCode Default Status Summary -->
+      <div class="card">
+        <div class="card-header">
+          <h3>OpenCode 开关与默认状态一览</h3>
+        </div>
+        <div class="status-list">
+          <div class="status-row">
+            <div class="status-row-info">
+              <span class="status-row-name">自动压缩 &amp; 溢出被动恢复</span>
+              <span class="status-row-note"><code>compaction.auto: true</code>；未知窗口不自动触发，仅响应 Provider 溢出错误</span>
+            </div>
+            <span class="badge badge-on">默认开启</span>
+          </div>
+          <div class="status-row">
+            <div class="status-row-info">
+              <span class="status-row-name">后台预计算压缩（Precompute）</span>
+              <span class="status-row-note"><code>compaction.background: true</code>；受 5m Cache TTL 门控</span>
+            </div>
+            <span class="badge badge-on">默认开启</span>
+          </div>
+          <div class="status-row">
+            <div class="status-row-info">
+              <span class="status-row-name">工具输出落盘外置 &amp; 滞回图片裁剪</span>
+              <span class="status-row-note">2000 行 / 50 KiB 落盘；图片 25 MiB → 15 MiB 滞回</span>
+            </div>
+            <span class="badge badge-on">默认开启</span>
+          </div>
+          <div class="status-row">
+            <div class="status-row-info">
+              <span class="status-row-name">Native Provider 原生压缩</span>
+              <span class="status-row-note">仅当模型元数据声明 <code>compaction.type === "native"</code> 时走 trigger/endpoint</span>
+            </div>
+            <span class="badge badge-cond">按模型启用</span>
+          </div>
+          <div class="status-row">
+            <div class="status-row-info">
+              <span class="status-row-name">多协议 Cache Breakpoint（≤4 断点）</span>
+              <span class="status-row-note">对 Anthropic / Bedrock / Qwen 自动打点；对 OpenAI / Gemini 隐式缓存自动跳过</span>
+            </div>
+            <span class="badge badge-on">默认开启</span>
+          </div>
+          <div class="status-row">
+            <div class="status-row-info">
+              <span class="status-row-name">v1 回溯式工具输出裁剪（<code>compaction.prune</code>）</span>
+              <span class="status-row-note">v2 已彻底移除，配置该字段会触发 unsupported 诊断警告</span>
+            </div>
+            <span class="badge badge-rem">已移除</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- CHAPTER 02: CLAUDE CODE                                            -->
+    <!-- ================================================================== -->
+    <section class="chapter" id="cc">
+      <div class="chapter-divider"></div>
+      <div class="chapter-tag">Chapter 02 · Harness-ClaudeCode</div>
+      <h2>Claude Code：极致分层的 8 级防御与重度工作态恢复</h2>
+      <p class="chapter-subtitle">
+        三者中工程复杂度最高的系统。但要特别注意：<strong>源码里很多最炫的机制（如 Cached Microcompact、Session Memory、Context Collapse、Reactive Compact）在当前源码中默认关闭或仅限内部构建</strong>。
+      </p>
+
+      <div class="callout">
+        <div class="callout-label">核心设计哲学</div>
+        <p>
+          Claude Code 同时面对两个难题：Anthropic 显式 Prompt Cache 对前缀字节极其敏感，且长周期编码任务在压缩后极易“失忆”。因此它在压缩前做<strong>多层无损/缓存友好拦截</strong>，在压缩时用<strong>缓存共享 Fork</strong>，在压缩后则用<strong>确定性代码强行恢复文件、Skill、Plan 与工具上下文</strong>。
+        </p>
+      </div>
+
+      <!-- 2.1 The 8-Tier Interactive Funnel -->
+      <div class="card">
+        <div class="card-header">
+          <h3>1. 主循环 8 层上下文防御漏斗（点击展开源码细节）</h3>
+        </div>
+        <p>
+          在 <code>src/query.ts</code> 的 <code>queryLoop</code> 中，每轮发请求前都会从最后一个 <code>compact_boundary</code> 切片，然后按严格顺序流经下面 8 层（注意右侧的默认开关状态）：
+        </p>
+
+        <div class="tier-list" id="ccTierList">
+          <!-- Tier 0 -->
+          <div class="tier-item open">
+            <button class="tier-trigger">
+              <div class="tier-left">
+                <span class="tier-index">Tier 0</span>
+                <span class="tier-name">单工具结果落盘外置</span>
+                <span class="badge badge-on">默认开启</span>
+              </div>
+              <svg class="tier-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8l5 5 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="tier-content">
+              工具执行完毕即刻检查：单条结果超过 <code>DEFAULT_MAX_RESULT_SIZE_CHARS = 50,000</code> 字符时写入磁盘，消息中仅保留路径和 <code>2,000</code> 字节预览。<code>FileReadTool</code> 例外设为 <code>Infinity</code>（不截断直接读文件）。<br/>
+              <span class="src-ref">src/utils/toolResultStorage.ts (L201-334) · constants/toolLimits.ts</span>
+            </div>
+          </div>
+
+          <!-- Tier 1 -->
+          <div class="tier-item">
+            <button class="tier-trigger">
+              <div class="tier-left">
+                <span class="tier-index">Tier 1</span>
+                <span class="tier-name">单消息聚合预算冻结（ContentReplacementState）</span>
+                <span class="badge badge-off">默认关闭 · tengu_hawthorn_steeple</span>
+              </div>
+              <svg class="tier-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8l5 5 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="tier-content">
+              防止单条消息内并行返回十几个大工具结果撑爆窗口（默认上限 <code>200,000</code> 字符，可由 <code>tengu_hawthorn_window</code> 覆盖）。最精妙的是<strong>冻结机制</strong>：每个 <code>tool_use_id</code> 被划分为 <code>mustReapply</code>（复用缓存预览字节）、<code>frozen</code>（放行过就永不再裁）或 <code>fresh</code>，且决策写入 Transcript，确保 <code>--resume</code> 和 Fork 发出逐字节一致的前缀。默认 <code>false</code>，由 GrowthBook 灰度控制。<br/>
+              <span class="src-ref">src/utils/toolResultStorage.ts (L369-457)</span>
+            </div>
+          </div>
+
+          <!-- Tier 2 -->
+          <div class="tier-item">
+            <button class="tier-trigger">
+              <div class="tier-left">
+                <span class="tier-index">Tier 2</span>
+                <span class="tier-name">History Snip（读时投影裁剪）</span>
+                <span class="badge badge-ant">仅内部构建 · HISTORY_SNIP</span>
+              </div>
+              <svg class="tier-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8l5 5 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="tier-content">
+              通过 Bun 编译期 <code>feature('HISTORY_SNIP')</code> 门控，外部版本已死代码消除。运行时以只读投影（<code>projectSnippedView</code>）跳过早期片段，并把省下的 <code>snipTokensFreed</code> 传递给后续 Autocompact 与阻塞上限计算。<br/>
+              <span class="src-ref">src/query.ts (L378-388) · src/utils/messages.ts (L4643)</span>
+            </div>
+          </div>
+
+          <!-- Tier 3 -->
+          <div class="tier-item">
+            <button class="tier-trigger">
+              <div class="tier-left">
+                <span class="tier-index">Tier 3</span>
+                <span class="tier-name">三态 Microcompact（冷缓存 / 热缓存 / API 原生）</span>
+                <span class="badge badge-off">前两项默认关 / 内部 · API 清 thinking 默认开</span>
+              </div>
+              <svg class="tier-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8l5 5 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="tier-content">
+              <strong>① Time-Based MC（冷缓存）</strong>：<span class="badge badge-off">默认关闭 · tengu_slate_heron</span> 当主线程空闲 &ge; <code>60 分钟</code>（确认 1h 服务端缓存已过期），直接在客户端把旧的 8 类工具输出替换为 <code>[Old tool result content cleared]</code>，仅留最近 <code>5</code> 个。<br/><br/>
+              <strong>② Cached MC（热缓存）</strong>：<span class="badge badge-ant">仅内部构建 · CACHED_MICROCOMPACT</span> <strong>不修改本地历史内容</strong>，而是在 API 层给历史 <code>tool_result</code> 贴 <code>cache_reference: tool_use_id</code>，再把 <code>cache_edits: [{ type: 'delete', cache_reference }]</code> 钉在用户消息里，让 Anthropic 服务端直接在 KV-Cache 内部外科手术式删除旧工具结果。<br/><br/>
+              <strong>③ API-Native Context Management</strong>：<code>clear_thinking_20251015</code> <span class="badge badge-on">默认开启</span>（正常 <code>keep: 'all'</code>，空闲 &gt;1h 后锁存为只留最近 1 轮 thinking）；<code>clear_tool_uses_20250919</code> 为 <span class="badge badge-ant">仅内部 + 环境变量</span>（触发 180k → 清到 40k）。<br/>
+              <span class="src-ref">src/services/compact/microCompact.ts · timeBasedMCConfig.ts · apiMicrocompact.ts · claude.ts (L3062-3208)</span>
+            </div>
+          </div>
+
+          <!-- Tier 4 -->
+          <div class="tier-item">
+            <button class="tier-trigger">
+              <div class="tier-left">
+                <span class="tier-index">Tier 4</span>
+                <span class="tier-name">Context Collapse（90% / 95% 读时折叠）</span>
+                <span class="badge badge-ant">仅内部构建 · CONTEXT_COLLAPSE</span>
+              </div>
+              <svg class="tier-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8l5 5 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="tier-content">
+              通过读时投影将局部历史折叠为独立 store 中的摘要，不改写 REPL 原数组。采用 90% 提交 / 95% 阻塞策略，启用时会主动抑制常规 Autocompact 以保留更细颗粒度；若遭遇 413 溢出，先 drain 全部暂存折叠重试。<br/>
+              <span class="src-ref">src/query.ts (L416-423, L1079-1111) · autoCompact.ts (L154-169)</span>
+            </div>
+          </div>
+
+          <!-- Tier 5 -->
+          <div class="tier-item">
+            <button class="tier-trigger">
+              <div class="tier-left">
+                <span class="tier-index">Tier 5</span>
+                <span class="tier-name">Session Memory Compact（零 LLM 调用秒级压缩）</span>
+                <span class="badge badge-off">默认关闭 · tengu_session_memory &amp; tengu_sm_compact</span>
+              </div>
+              <svg class="tier-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8l5 5 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="tier-content">
+              开启后，后台通过 <code>registerPostSamplingHook</code> 持续用缓存共享的 Forked Agent 维护一份 Markdown 笔记（首次 <code>10k</code> token 启动，之后每增 <code>5k</code> 且满 3 次工具调用或无工具调用轮次更新）。到达压缩阈值时<strong>优先走此路径</strong>：直接用该 Markdown 替换早期历史，并保留 <code>10k ~ 40k</code> tokens（至少 5 条文本消息）的最近尾部，再向前修复 <code>tool_use</code> 与同 <code>message.id</code> 的 API 不变量。<strong>0 次压缩 LLM 调用</strong>；仅当替换后仍超阈值才回退到 Tier 6。<br/>
+              <span class="src-ref">src/services/compact/sessionMemoryCompact.ts · SessionMemory/sessionMemory.ts</span>
+            </div>
+          </div>
+
+          <!-- Tier 6 -->
+          <div class="tier-item">
+            <button class="tier-trigger">
+              <div class="tier-left">
+                <span class="tier-index">Tier 6</span>
+                <span class="tier-name">全量 / 局部 LLM 压缩（Forked 缓存共享 + 9 段摘要）</span>
+                <span class="badge badge-on">默认开启</span>
+              </div>
+              <svg class="tier-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8l5 5 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="tier-content">
+              自动触发阈值 <code>effectiveWindow - 13,000</code>（其中 <code>effective = window - min(maxOut, 20,000)</code>），连续失败 <code>3</code> 次触发熔断器停止死循环。优先走缓存共享 Forked Agent（<code>tengu_compact_cache_prefix</code> 默认 <code>true</code>），失败再降级到无图直接流式摘要；支持局部压缩（<code>from</code> 保前缀 / <code>up_to</code> 压前缀）。<br/>
+              <span class="src-ref">src/services/compact/autoCompact.ts · compact.ts (L346-1324)</span>
+            </div>
+          </div>
+
+          <!-- Tier 7 & 8 -->
+          <div class="tier-item">
+            <button class="tier-trigger">
+              <div class="tier-left">
+                <span class="tier-index">Tier 7–8</span>
+                <span class="tier-name">硬阻塞上限 &amp; 413 Reactive Compact</span>
+                <span class="badge badge-on">硬阻塞默认开</span>
+                <span class="badge badge-ant">Reactive 仅内部构建</span>
+              </div>
+              <svg class="tier-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8l5 5 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="tier-content">
+              请求发出前做最后拦截（<code>effectiveWindow - 3,000</code>）；若仍撞上服务端 413 或媒体超限，流式阶段先暂扣错误不吐给用户，在内部版中依次尝试 Context Collapse drain 与单次 <code>REACTIVE_COMPACT</code>（此外 <code>tengu_cobalt_raccoon</code> 默认 <code>false</code>，开启后会关闭主动压缩、仅靠 413 被动触发）。<br/>
+              <span class="src-ref">src/query.ts (L628-646, L1066-1169)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2.2 Cache-Sharing Fork & PTL Retry -->
+      <div class="card">
+        <div class="card-header">
+          <h3>2. 缓存共享 Fork 与压缩期 PTL 兜底</h3>
+          <span class="badge badge-on">默认开启</span>
+        </div>
+        <p>
+          源码注释直言：如果压缩请求不共享父会话的缓存前缀，缓存未命中率高达 <strong>98%</strong>。为此 CC 在 <code>streamCompactSummary</code> 中做了三件非常克制的细节：
+        </p>
+        <ul>
+          <li><strong>一模一样的 <code>CacheSafeParams</code></strong>：把父会话的 <code>systemPrompt / userContext / systemContext / tools / thinkingConfig</code> 原封不动传给 Forked Agent，只在执行层用 <code>createCompactCanUseTool()</code> 拒绝所有工具调用。</li>
+          <li><strong>刻意不传 <code>maxOutputTokens</code></strong>：因为一旦重设输出上限，底层会触发 <code>thinking.budget_tokens</code> 钳位，瞬间改写缓存键导致整段前缀失效。</li>
+          <li><strong><code>skipCacheWrite: true</code> 退一格打点</strong>：常规对话只在末条消息放 1 个 <code>cache_control</code>；压缩 Fork 把断点前移到 <code>messages.length - 2</code>，实现「只读父缓存，不把一次性摘要指令写进 KVCC」。</li>
+          <li><strong>9 段式摘要 + 剥离草稿</strong>：提示词先让模型在 <code>&lt;analysis&gt;</code> 中按时间线盘点，再写 9 个固定章节的 <code>&lt;summary&gt;</code>（含所有原始用户消息与带原话引用的下一步）；落盘前剥离 <code>&lt;analysis&gt;</code>，并附带完整 JSONL Transcript 路径供模型按需翻查。</li>
+          <li><strong>压缩本身遇 PTL 的重试</strong>：按 <code>groupMessagesByApiRound</code>（以新 <code>assistant message.id</code> 切分）从头部丢弃最老对话组（按解析出的 token gap 或 20%），最多重试 <code>3</code> 次。</li>
+        </ul>
+        <span class="src-ref">src/services/compact/compact.ts (L192-254, L1098-1200) · claude.ts (L3078-3105)</span>
+      </div>
+
+      <!-- 2.3 Post-Compact Restoration -->
+      <div class="card">
+        <div class="card-header">
+          <h3>3. 业内最重的压缩后工作态恢复（Post-Compact Restoration）</h3>
+          <span class="badge badge-on">默认开启</span>
+        </div>
+        <p>
+          CC 在写入 <code>compact_boundary</code>（JSONL 中 <code>parentUuid: null</code> 断开活跃链以加速 <code>--resume</code>，同时用 <code>logicalParentUuid</code> 保留历史脉络）与摘要消息后，<strong>并不指望摘要能记住所有代码细节</strong>，而是立刻确定性地重新注入 5 类附件：
+        </p>
+        <div class="flow-list">
+          <div class="flow-step">
+            <div class="flow-step-top"><span class="flow-step-title">① 最近读取的 5 个文件</span></div>
+            <div class="flow-step-desc">从磁盘重读最新内容（跳过已留在尾部中的文件与 CLAUDE.md），单文件上限 <code>5,000</code> tokens，总预算 <code>50,000</code> tokens。</div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-step-top"><span class="flow-step-title">② 已调用的 Skills</span></div>
+            <div class="flow-step-desc">按最近使用排序，单 Skill 上限 <code>5,000</code> tokens，总预算 <code>25,000</code> tokens，且跨多次压缩持久保留。</div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-step-top"><span class="flow-step-title">③ Active Plan &amp; Plan Mode 状态</span></div>
+            <div class="flow-step-desc">若当前处于计划模式或存在计划文件，完整重注计划内容与模式提醒。</div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-step-top"><span class="flow-step-title">④ 异步后台 Agent 状态</span></div>
+            <div class="flow-step-desc">重注尚未取回结果的 <code>local_agent</code> 进度或错误输出文件路径。</div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-step-top"><span class="flow-step-title">⑤ Deferred Tools / MCP 差量与 Hooks</span></div>
+            <div class="flow-step-desc">在边界元数据中携带 <code>preCompactDiscoveredTools</code> 防止已发现工具丢 schema，并补发差量通告与 <code>SessionStart('compact')</code> / <code>PostCompact</code> Hooks；同时刻意保留 <code>sentSkillNames</code> 避免多花 ~4K 缓存写入。</div>
+          </div>
+        </div>
+        <span class="src-ref">src/services/compact/compact.ts (L477-583, L1344-1522) · postCompactCleanup.ts</span>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- CHAPTER 03: CODEX                                                  -->
+    <!-- ================================================================== -->
+    <section class="chapter" id="codex">
+      <div class="chapter-divider"></div>
+      <div class="chapter-tag">Chapter 03 · Harness-Codex (codex-rs)</div>
+      <h2>Codex：模型原生加密压缩与推测式异步窗口</h2>
+      <p class="chapter-subtitle">
+        Rust 编写的 <code>codex-rs</code> 已经从早期独立接口演进为与 Responses API 深度耦合的 Remote Compaction V2，主路径直接向服务端换取加密隐状态。
+      </p>
+
+      <div class="callout">
+        <div class="callout-label">核心设计哲学</div>
+        <p>
+          相比用自然语言写几千字摘要，OpenAI 生态更信任<strong>模型原生的加密压缩态（<code>ResponseItem::Compaction</code>）</strong>。同时，Codex 在客户端用 Copy-on-Write <code>ContextManager</code>、<code>history_version</code> 版本号和 50/50 Middle-Out 截断，构建了一套极干净的状态机。
+        </p>
+      </div>
+
+      <!-- 3.1 ContextManager & Middle-Out -->
+      <div class="card">
+        <div class="card-header">
+          <h3>1. ContextManager、密文 Token 估算与 Middle-Out 截断</h3>
+          <span class="badge badge-on">默认开启</span>
+        </div>
+        <p>
+          <code>ContextManager</code> 以 Copy-on-Write 的 <code>Arc&lt;Vec&lt;ResponseItemEnvelope&gt;&gt;</code> 持有对话历史，搭配独立于模型窗口之外的 <code>RetainedContext</code>（跨压缩持久）与 <code>world_state_baseline</code>（轮间 diff 基线）。发送前经 <code>normalize_history</code> 强制校验 4 项不变量（补齐缺失 tool output、删孤儿 output、剥离不支持的图像/音频）。
+        </p>
+        <div class="visual-box">
+          <div class="visual-label">工具输出 50/50 Middle-Out 截断（内存截断，Rollout JSONL 保留全量）</div>
+          <div class="mo-bar">
+            <div class="mo-head">保留前 50%（命令头/上下文）</div>
+            <div class="mo-mid">…N tokens truncated…</div>
+            <div class="mo-tail">保留后 50%（报错栈/退出汇总）</div>
+          </div>
+          <p style="font-size: 13.5px; color: var(--text-secondary); margin: 0;">
+            按模型配置的 <code>TruncationPolicy</code>（字节或 token，如默认 <code>10,000</code> 字节 × <code>1.2x</code> 序列化宽限）在写入内存时即时截断，不写额外临时文件。
+          </p>
+        </div>
+        <ul>
+          <li><strong>加密态专用计量</strong>：除了「服务端 usage 锚点 + 尾部 <code>(bytes+3)/4</code>」混合计数外，Codex 对加密 <code>Reasoning</code> 采用 <code>(len * 3 / 4) - 650</code>、对加密 <code>Compaction</code> 采用 <code>ceil(len / 3)</code> 估算，原图按 32px patch 网格（上限 10,000 patches）折算。</li>
+          <li><strong>双触发阈值</strong>：默认自动压缩线为 <code>min(config, 90% window)</code>（支持 <code>Total</code> 与扣除前缀的 <code>BodyAfterPrefix</code> 两种作用域），硬上限为 <code>usable_context_window = 95%</code>。</li>
+        </ul>
+        <span class="src-ref">codex-rs/core/src/context_manager/history.rs · utils/string/src/truncate.rs · session/context_window.rs</span>
+      </div>
+
+      <!-- 3.2 Three Compaction Tracks -->
+      <div class="card">
+        <div class="card-header">
+          <h3>2. 三轨压缩：Remote V2、Local 降级与 TokenBudget</h3>
+        </div>
+        <div class="flow-list">
+          <div class="flow-step">
+            <div class="flow-step-top">
+              <span class="flow-step-title">轨道 A · Remote Compaction V2（Responses API 原生）</span>
+              <span class="badge badge-on">OpenAI / Azure / Bedrock / GCP 默认开启</span>
+            </div>
+            <div class="flow-step-desc">
+              不再调用单独的 <code>/responses/compact</code> 端点，而是向标准流式 Responses API 请求末尾直接追加 <code>ResponseItem::CompactionTrigger {}</code>，完整保留 <code>tools</code> 与 <code>base_instructions</code> 以命中 Prompt Cache。若发送前已超 95% 窗口，<strong>倒序从尾部工具输出开始替换占位符</strong>（死保前缀缓存）。服务端返回加密 <code>Compaction</code> 项，客户端再保留最多 <code>64,000</code> tokens 的真实用户消息、pinned 项与 AgentMessage 拼装新窗口。
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-step-top">
+              <span class="flow-step-title">轨道 B · Local Compaction（本地 LLM 摘要）</span>
+              <span class="badge badge-cond">非 V2 Provider 自动降级</span>
+            </div>
+            <div class="flow-step-desc">
+              使用简洁的 handoff 提示词生成文本摘要，倒序保留最多 <code>20,000</code> tokens 的真实用户消息（超预算时截断单条文本）。若压缩请求本身报 <code>ContextWindowExceeded</code>，则循环调用 <code>remove_first_item()</code>（连带清理配对的 call/output）退避重试。
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-step-top">
+              <span class="flow-step-title">轨道 C · TokenBudget 模式（直接开新窗）</span>
+              <span class="badge badge-off">默认关闭 · Feature::TokenBudget</span>
+            </div>
+            <div class="flow-step-desc">
+              处于 <code>Stage::UnderDevelopment</code>（<code>default_enabled: false</code>）。开启后跳过所有模型/服务端摘要，直接 <code>start_new_context_window</code> 重置窗口，仍触发 pre/post-compact hooks。
+            </div>
+          </div>
+        </div>
+        <span class="src-ref">codex-rs/core/src/compact_remote_v2.rs · compact_remote_history.rs · compact.rs · compact_token_budget.rs</span>
+      </div>
+
+      <!-- 3.3 Speculative Async Compaction -->
+      <div class="card">
+        <div class="card-header">
+          <h3>3. 推测式后台异步压缩（65% 触发 + Live Suffix 拼接）</h3>
+          <span class="badge badge-off">默认关闭 · Feature::AsyncCompaction</span>
+        </div>
+        <p>
+          源码中 <code>Feature::AsyncCompaction</code> 处于 <code>Stage::UnderDevelopment</code>（<code>default_enabled: false</code>），但架构设计极具前瞻性：
+        </p>
+        <div class="visual-box">
+          <div class="visual-label">前台继续推理 + 后台压缩前缀 → 采纳时无缝拼接 Live Suffix</div>
+          <div class="async-track">
+            <div class="async-row">
+              <div class="async-row-label">65% 触发时</div>
+              <div class="async-segments">
+                <div class="seg-prefix">Prefix [0..len]（后台 HTTP 压缩）</div>
+                <div class="seg-suffix">前台继续生成 Suffix</div>
+              </div>
+            </div>
+            <div class="async-row">
+              <div class="async-row-label">检查点安装</div>
+              <div class="async-segments">
+                <div class="seg-compacted">加密 Compaction</div>
+                <div class="seg-suffix">无缝拼接 Live Suffix [len..]</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <ul>
+          <li><strong>缓存分片亲和</strong>：后台 HTTP 请求复用前台的 <code>turn_state</code> 路由 token，确保打到同一后端缓存分片，但不修改前台路由状态。</li>
+          <li><strong>版本一致性校验</strong>：采纳时核对 <code>history_version == prefix.generation</code>，替换 <code>current[..prefix.len]</code> 并把期间新产生的 <code>suffix</code> 接在后面；若拼接后仍超限，则回退跑一次前台同步压缩。</li>
+        </ul>
+        <span class="src-ref">codex-rs/core/src/session/async_compaction.rs · compact_remote_v2_installation.rs · features/src/lib.rs</span>
+      </div>
+
+      <!-- 3.4 Lifecycle, WorldState & WebSocket -->
+      <div class="card">
+        <div class="card-header">
+          <h3>4. 全生命周期触发、WorldState 重建与 WebSocket 协同</h3>
+          <span class="badge badge-on">PreTurn / MidTurn 默认开</span>
+          <span class="badge badge-off">PostTurn 需配置 &gt; 0</span>
+        </div>
+        <ul>
+          <li><strong>换模型 / 降窗提前压缩（PreTurn）</strong>：如果用户切换了模型导致 <code>comp_hash</code> 变化，或切到更小窗口的模型（<code>ModelDownshift</code>），Codex 会先用<strong>旧模型</strong>把历史压缩完，再装配新模型的上下文。</li>
+          <li><strong>WorldState 全量重建</strong>：压缩后重新渲染完整 <code>WorldState</code>（指令、权限、环境、<code>AGENTS.md</code>、插件片段），精准插入在「最后一条真实用户消息（或压缩检查点）」之前，确保检查点处于最末位置，同时原子写入 4 条 Rollout JSONL 记录。</li>
+          <li><strong>WebSocket <code>previous_response_id</code> 自动降级</strong>：<code>ModelClientSession</code> 每轮会逐项比对请求前缀。压缩改写历史后比对自动失败，无缝把 <code>previous_response_id</code> 置为 <code>None</code> 发送一次全量请求，再基于新窗口重新建立增量续传链。</li>
+        </ul>
+        <span class="src-ref">codex-rs/core/src/session/turn.rs (L1748-1993) · session/mod.rs (L5184-5550) · client.rs (L2500-2575)</span>
+      </div>
+
+      <!-- 3.5 Codex Default Status Summary -->
+      <div class="card">
+        <div class="card-header">
+          <h3>Codex 开关与默认状态一览</h3>
+        </div>
+        <div class="status-list">
+          <div class="status-row">
+            <div class="status-row-info">
+              <span class="status-row-name">Remote Compaction V2（<code>CompactionTrigger</code>）</span>
+              <span class="status-row-note">OpenAI / Azure / Bedrock / GCP 默认启用；其余 Provider 自动降级 Local</span>
+            </div>
+            <span class="badge badge-on">默认开启</span>
+          </div>
+          <div class="status-row">
+            <div class="status-row-info">
+              <span class="status-row-name">内存 Middle-Out 工具输出截断 &amp; WorldState 重建</span>
+              <span class="status-row-note">Rollout JSONL 保留全量；换模型/降窗自动用旧模型先压</span>
+            </div>
+            <span class="badge badge-on">默认开启</span>
+          </div>
+          <div class="status-row">
+            <div class="status-row-info">
+              <span class="status-row-name">Speculative Async Compaction（65% 后台预压缩）</span>
+              <span class="status-row-note"><code>Feature::AsyncCompaction</code> 处于 <code>UnderDevelopment</code></span>
+            </div>
+            <span class="badge badge-off">默认关闭</span>
+          </div>
+          <div class="status-row">
+            <div class="status-row-info">
+              <span class="status-row-name">TokenBudget 模式 &amp; 实验性 ContextManagement</span>
+              <span class="status-row-note"><code>Feature::TokenBudget</code> / <code>Feature::ContextManagement</code> 均未默认启用</span>
+            </div>
+            <span class="badge badge-off">默认关闭</span>
+          </div>
+          <div class="status-row">
+            <div class="status-row-info">
+              <span class="status-row-name">PostTurn 轮末压缩</span>
+              <span class="status-row-note">需显式配置 <code>model_post_turn_compact_threshold_percent &gt; 0</code></span>
+            </div>
+            <span class="badge badge-off">默认关闭</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- CHAPTER 04: SYNTHESIS (VERTICAL CARDS, NO HORIZONTAL TABLE)        -->
+    <!-- ================================================================== -->
+    <section class="chapter" id="synthesis">
+      <div class="chapter-divider"></div>
+      <div class="chapter-tag">Chapter 04 · Synthesis &amp; Trade-offs</div>
+      <h2>深度异同与架构权衡</h2>
+      <p class="chapter-subtitle">
+        不拉横向长表，按核心工程维度纵向拆解三者的共识与分歧根因。
+      </p>
+
+      <!-- 4 Shared Convergences -->
+      <div class="card">
+        <div class="card-header">
+          <h3>殊途同归的 4 大行业共识</h3>
+        </div>
+        <ul>
+          <li><strong>KV Prompt Cache 是第一设计约束</strong>：三者都告别了“直接改历史前缀”的粗暴做法。任何在压缩前破坏缓存的微优化，成本都高于省下的 token。</li>
+          <li><strong>混合 Token 计量成为标配</strong>：统一以「最近一次服务端真实 usage 为锚点 + 尾部未上报增量按 ~4 bytes/token 本地估算」，兼顾精度与零额外往返开销。</li>
+          <li><strong>非破坏性持久化 + 逻辑检查点</strong>：SQLite 或 JSONL 永远保留 100% 原文，压缩只插入逻辑边界，兼顾审计、回溯与断点恢复。</li>
+          <li><strong>演进方向一致指向「后台异步化」</strong>：OpenCode 的 <code>precompute</code>（默认开）、CC 的 <code>SessionMemory</code>（灰度中）、Codex 的 <code>AsyncCompaction</code>（开发中），本质都在消灭撞墙时的同步卡顿。</li>
+        </ul>
+      </div>
+
+      <!-- Vertical Dimension 1 -->
+      <div class="diff-card">
+        <h3>分歧一：模型生态绑定度，决定能用多深的“特权”</h3>
+        <div class="diff-stack">
+          <div class="diff-item">
+            <div class="diff-item-head"><span class="dot-name">OpenCode</span><span class="badge badge-on">多模型中立</span></div>
+            <p>不能假设所有厂商都支持服务端缓存编辑或加密状态，因此把通用协议层做到极致：Epoch 冻结系统提示、5 级文本降级、多协议自适应 Cache Breakpoint。</p>
+          </div>
+          <div class="diff-item">
+            <div class="diff-item-head"><span class="dot-name">Claude Code</span><span class="badge badge-ant">Anthropic 深度协同</span></div>
+            <p>内部版直接用 Anthropic 专属的 <code>cache_edits</code> 在服务端 KV-Cache 中精准删旧工具结果，搭配 <code>clear_thinking_20251015</code> 与单断点 <code>skipCacheWrite</code>。</p>
+          </div>
+          <div class="diff-item">
+            <div class="diff-item-head"><span class="dot-name">Codex</span><span class="badge badge-on">OpenAI 原生隐状态</span></div>
+            <p>主路径直接发 <code>CompactionTrigger</code> 让服务端返回加密 <code>Compaction</code> 项，信息密度远高于纯文本摘要，并复用 <code>turn_state</code> 命中后端缓存分片。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vertical Dimension 2 -->
+      <div class="diff-card">
+        <h3>分歧二：大工具输出的截断哲学</h3>
+        <div class="diff-stack">
+          <div class="diff-item">
+            <div class="diff-item-head"><span class="dot-name">OpenCode</span></div>
+            <p><strong>头部截断 + 落盘外置</strong>（超 2000 行或 50 KiB 存盘 7 天），模型可通过路径按行号再读。</p>
+          </div>
+          <div class="diff-item">
+            <div class="diff-item-head"><span class="dot-name">Claude Code</span></div>
+            <p><strong>落盘外置 + 聚合冻结</strong>（单工具 50K 留 2KB 预览；灰度开启单消息 200K 聚合上限并按 <code>tool_use_id</code> 冻结字节以保缓存）。</p>
+          </div>
+          <div class="diff-item">
+            <div class="diff-item-head"><span class="dot-name">Codex</span></div>
+            <p><strong>内存 50/50 Middle-Out 截断</strong>（掐中间留头尾，不写临时文件），天然保住编译报错、测试汇总与末尾堆栈，同时 Rollout JSONL 留全量。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vertical Dimension 3 -->
+      <div class="diff-card">
+        <h3>分歧三：压缩请求本身超窗时怎么兜底？</h3>
+        <div class="diff-stack">
+          <div class="diff-item">
+            <div class="diff-item-head"><span class="dot-name">OpenCode</span></div>
+            <p>最系统化：先保缓存原发 → 去尾部原发 → 扁平化后按 <strong>Level 0–4 五级渐进降级</strong> → 再按 <code>[0.85, 0.7, 0.5, 0.35]</code> 收缩预算重试 4 次。</p>
+          </div>
+          <div class="diff-item">
+            <div class="diff-item-head"><span class="dot-name">Claude Code</span></div>
+            <p>按 API Round 从头部丢弃最老对话组（精确扣除 token gap 或丢 20%），最多重试 3 次；外层配<strong>连续失败 3 次熔断器</strong>防止无限循环。</p>
+          </div>
+          <div class="diff-item">
+            <div class="diff-item-head"><span class="dot-name">Codex</span></div>
+            <p>Remote V2 在发送前<strong>倒序裁尾部工具输出</strong>（死保缓存前缀）；Local 降级模式则从头部循环 <code>remove_first_item()</code>（连带清理配对调用/输出）重试。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vertical Dimension 4 -->
+      <div class="diff-card">
+        <h3>分歧四：压缩后如何对抗“失忆症”？</h3>
+        <div class="diff-stack">
+          <div class="diff-item">
+            <div class="diff-item-head"><span class="dot-name">OpenCode（轻量优雅）</span></div>
+            <p>7 段结构化摘要 + <code>keepID</code> 动态还原 <code>15k</code> 最近对话 + <code>advanceEpoch</code> 刷新指令基线，状态机最干净。</p>
+          </div>
+          <div class="diff-item">
+            <div class="diff-item-head"><span class="dot-name">Claude Code（最重最细）</span></div>
+            <p>9 段摘要 + 确定性重注<strong>最近 5 个文件（50k）、已调用 Skills（25k）、Plan、后台 Agent、Deferred Tools 差量</strong>以及完整 JSONL 路径，几乎不赌模型记性。</p>
+          </div>
+          <div class="diff-item">
+            <div class="diff-item-head"><span class="dot-name">Codex（重用户原话 + 环境快照）</span></div>
+            <p>重建完整 <code>WorldState</code> 快照，同时给真实用户消息留出极大的原样保留预算（Remote V2 高达 <code>64k</code>，Local <code>20k</code>），确保意图零漂移。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    整理自本地源码仓 <code>Harness-OpenCode</code> · <code>Harness-ClaudeCode</code> · <code>Harness-Codex</code> · 纯静态离线页面
+  </footer>
+
+  <script>
+    // 1. Reading Progress Bar & Scroll Spy
+    const progressBar = document.getElementById('progressBar');
+    const navLinks = Array.from(document.querySelectorAll('.nav-link'));
+    const sections = navLinks.map(link => document.querySelector(link.getAttribute('href')));
+
+    function onScroll() {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+      progressBar.style.width = pct + '%';
+
+      let currentIdx = -1;
+      for (let i = 0; i < sections.length; i++) {
+        if (sections[i] && sections[i].getBoundingClientRect().top <= 140) {
+          currentIdx = i;
+        }
+      }
+      navLinks.forEach((link, idx) => {
+        link.classList.toggle('active', idx === currentIdx);
+      });
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+
+    // 2. OpenCode 5-Level Degradation Stepper
+    const ocLevels = [
+      {
+        title: 'Level 0 · 完整文本扁平化',
+        body: '去掉工具定义、Reasoning、媒体与指令增量，将前一次摘要置顶，把后续对话扁平化为单条 user 文本记录，完整保留正文、工具调用参数与工具输出。'
+      },
+      {
+        title: 'Level 1 · OUTPUTS_CLIPPED（裁剪工具输出）',
+        body: '从最老的轮次开始，将每条工具输出掐头留尾裁剪到 2,000 字符（前 1,000 + 后 1,000），在保留关键上下文的同时大幅压低体积。'
+      },
+      {
+        title: 'Level 2 · OUTPUTS_REMOVED（移除工具输出）',
+        body: '完全省略旧轮次的工具输出（替换为 [Tool result omitted]），同时将工具调用输入参数裁剪至 2,000 字符。'
+      },
+      {
+        title: 'Level 3 · USER_ONLY（仅保留用户消息）',
+        body: '丢弃旧轮次的助手回复与所有工具记录，仅保留用户输入的文本（同样上限 2,000 字符），死保用户核心意图。'
+      },
+      {
+        title: 'Level 4 · OMITTED（整轮省略，最新一轮永不省略）',
+        body: '将最老的若干轮次整段折叠为 [N older exchanges omitted]；最新的一轮对话受保护绝不被省略，确保摘要仍能承接当前进度。'
+      }
+    ];
+
+    const segBtns = document.querySelectorAll('#ocDegradeTabs .seg-btn');
+    const segPanel = document.getElementById('ocDegradePanel');
+    segBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const lvl = Number(btn.dataset.level);
+        segBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        segPanel.querySelector('.seg-panel-title').textContent = ocLevels[lvl].title;
+        segPanel.querySelector('.seg-panel-body').textContent = ocLevels[lvl].body;
+      });
+    });
+
+    // 3. Claude Code 8-Tier Accordion
+    document.querySelectorAll('#ccTierList .tier-trigger').forEach(trigger => {
+      trigger.addEventListener('click', () => {
+        const item = trigger.closest('.tier-item');
+        item.classList.toggle('open');
+      });
+    });
+  </script>
+</body>
+</html>
