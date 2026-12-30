@@ -1,16 +1,28 @@
 %-------------------------
-% Resume in Latex
-% Author : Sourabh Bajaj
-% License : MIT
+% Resume in Latex (双版本单文件维护)
+% 面向两种岗位，均严格控制在 1 页内：
+%   1. 后训练简历 (resumemode = posttrain)：
+%      - 保留：Doc2Evidence2Label (SFT) + Coding Agent Harness + 阿里巴巴实习 + 含「大模型后训练」在内的全部专业技能
+%      - 隐藏：微信支付多渠道退款架构项目、腾讯实习经历
+%   2. Harness 简历 (resumemode = harness)：
+%      - 保留：Coding Agent Harness + 微信支付多渠道退款架构 + 腾讯与阿里巴巴两段实习 + 专业技能（不含大模型后训练）
+%      - 隐藏：Doc2Evidence2Label 项目、「大模型后训练」专业技能
+%
+% 编译命令（TinyTeX / XeLaTeX）：
+%   xelatex -jobname=posttrain_resume "\def\resumemode{posttrain}\input{main.tex}"
+%   xelatex -jobname=harness_resume "\def\resumemode{harness}\input{main.tex}"
 %------------------------
 
-\documentclass[letterpaper,11pt]{article}
+\providecommand{\resumemode}{posttrain} % 默认版本: posttrain | harness
 
+\documentclass[letterpaper,10pt]{article}
+
+\usepackage{etoolbox}
 \usepackage{latexsym}
 \usepackage[empty]{fullpage}
 \usepackage{titlesec}
 \usepackage{marvosym}
-\usepackage[usenames,dvipsnames]{color}
+\usepackage[dvipsnames]{xcolor}
 \usepackage{verbatim}
 \usepackage{enumitem}
 \usepackage[hidelinks]{hyperref}
@@ -19,8 +31,18 @@
 \usepackage{tabularx}
 \usepackage[UTF8]{ctex}
 \usepackage{fontspec}
-% \setmainfont{Times New Roman}
-\setCJKmainfont{Noto Serif CJK SC}
+\setmainfont[Path=/Users/peacher/Library/Fonts/, UprightFont=Inter-Regular.otf, BoldFont=Inter-SemiBold.otf, ItalicFont=Inter-Italic.otf]{Inter-Regular.otf}
+\setCJKmainfont[Path=/Users/peacher/Library/Fonts/, UprightFont=NotoSansCJKsc-DemiLight.otf, BoldFont=NotoSansCJKsc-Bold.otf]{NotoSansCJKsc-DemiLight.otf}
+\setmonofont[Scale=0.88]{Menlo}
+% \setCJKmainfont[BoldFont={Hiragino Sans GB W6}]{Hiragino Sans GB W3}
+% \setCJKmainfont{Noto Serif CJK SC}
+
+\definecolor{accent}{HTML}{1B4D89}
+\definecolor{heading}{HTML}{111827}
+\definecolor{body}{HTML}{374151}
+\definecolor{muted}{HTML}{6B7280}
+\definecolor{ruleblue}{HTML}{B8CBE0}
+\linespread{1.18}\selectfont
 
 \pagestyle{fancy}
 \fancyhf{} % clear all header and footer fields
@@ -29,11 +51,11 @@
 \renewcommand{\footrulewidth}{0pt}
 
 % Adjust margins
-\addtolength{\oddsidemargin}{-0.5in}
-\addtolength{\evensidemargin}{-0.5in}
-\addtolength{\textwidth}{1in}
-\addtolength{\topmargin}{-.5in}
-\addtolength{\textheight}{1.0in}
+\addtolength{\oddsidemargin}{-0.52in}
+\addtolength{\evensidemargin}{-0.52in}
+\addtolength{\textwidth}{1.04in}
+\addtolength{\topmargin}{-.54in}
+\addtolength{\textheight}{1.08in}
 
 \urlstyle{same}
 
@@ -43,80 +65,81 @@
 
 % Sections formatting
 \titleformat{\section}{
-  \vspace{-4pt}\scshape\raggedright\large
-}{}{0em}{}[\color{black}\titlerule \vspace{-5pt}]
+  \vspace{1pt}\bfseries\raggedright\large\color{accent}
+}{}{0em}{}[\color{ruleblue}{\titlerule[0.7pt]}\vspace{-2.5pt}]
 
 %-------------------------
 % Custom commands
 \newcommand{\resumeItem}[2]{
   \item\small{
-    \textbf{#1}{: #2 \vspace{-2pt}}
+    {\color{heading}\textbf{#1}：}#2
   }
 }
 \newcommand{\resumeItemSecond}[2]{
   \item\small{
-    {#2 \vspace{-2pt}}
+    {#2}
   }
 }
 \newcommand{\resumeItemThird}[2]{
   \item[]\small{
-    {#2 \vspace{-2pt}}
+    {#2}
   }
 }
 \newcommand{\resumeItemMy}[2]{
   \item\small{
-    #1 \vspace{-2pt}
+    #1
   }
 }
 
 \newcommand{\resumeSubheading}[4]{
-  \vspace{-1pt}\item
-    \begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
-      \textbf{#1} & #2 \\
-      \small#3 & \small #4 \\
-    \end{tabular*}\vspace{-5pt}
+  \vspace{0pt}\item
+    \begin{tabular*}{\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      {\color{heading}\textbf{#1}} & {\small\color{muted}#2} \\
+      \small{\color{muted}#3} & \small{\color{muted}#4} \\
+    \end{tabular*}\vspace{-3pt}
 }
 
 \newcommand{\resumeSubheadingSingle}[3]{
-  \vspace{-1pt}\item
-    \begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
-      \textbf{#1}{\mdseries\;· \;#2} & #3 \\
-    \end{tabular*}\vspace{-5pt}
+  \vspace{1pt}\item
+    \begin{tabular*}{\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      {\color{heading}\textbf{#1}}{\mdseries\color{body}\;· \;#2} & {\small\color{muted}#3} \\
+    \end{tabular*}\vspace{-3pt}
 }
 
 \newcommand{\resumeSubSubheading}[2]{
-    \begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}
+    \begin{tabular*}{\textwidth}{l@{\extracolsep{\fill}}r}
       \textit{\small#1} & \textit{\small #2} \\
-    \end{tabular*}\vspace{-5pt}
+    \end{tabular*}\vspace{-3pt}
 }
 
-\newcommand{\resumeSubItem}[2]{\resumeItem{#1}{#2}\vspace{-4pt}}
+\newcommand{\resumeSubItem}[2]{\resumeItem{#1}{#2}\vspace{-2pt}}
 
 \renewcommand{\labelitemii}{$\circ$}
 
-\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=*,label={}]}
-\newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0pt,label={},itemsep=2pt,topsep=2pt]}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}\vspace{-2pt}}
 \newcommand{\resumeItemListStart}{\begin{itemize}}
-\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-5pt}}
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-3pt}}
 \newcommand{\resumeProjectHeading}[2]{
-  \par\vspace{0pt}
-  \noindent{\small\textbf{#1}}\\[1pt]
-  \noindent{\small #2}\par\vspace{-3pt}
+  \par\vspace{3pt}
+  \noindent{\small\color{heading}\textbf{#1}}\\[2pt]
+  \noindent{\small #2}\par\vspace{1pt}
 }
-\newcommand{\resumeSubItemListStart}{\begin{itemize}[leftmargin=1.2em, label=\textbullet, itemsep=1pt, parsep=0pt, topsep=2pt]}
-\newcommand{\resumeSubItemListEnd}{\end{itemize}\vspace{-4pt}}
+\newcommand{\resumeSubItemListStart}{\begin{itemize}[leftmargin=1.15em, label={\color{accent}\textbullet}, itemsep=2.4pt, parsep=0pt, topsep=2pt]}
+\newcommand{\resumeSubItemListEnd}{\end{itemize}\vspace{-1pt}}
 
 %-------------------------------------------
 %%%%%%  CV STARTS HERE  %%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 
 \begin{document}
+\color{body}
 %----------HEADING----------
 \begin{center}
-    \textbf{\huge 聂文龙} \\ % Centered name
-    \vspace{1mm} % Adjust the vertical space to your liking
-     电话: 17328621563 $\cdot$ 邮箱: peachlong17@gmail.com
+    {\color{heading}\textbf{\huge 聂文龙}} \\[4pt]
+    {\small\color{muted}电话: 17328621563 \;\textbar\; 邮箱: peachlong17@gmail.com}
 \end{center}
+\vspace{-4pt}
 
 
 
@@ -124,12 +147,11 @@
 \section{教育经历}
   \resumeSubHeadingListStart
     \resumeSubheading
-      {英属哥伦比亚大学UBC（QS No.34）}{2022年9月 - 2025年5月}
+      {英属哥伦比亚大学 UBC（QS No.34）}{2022年9月 - 2025年5月}
       {计算机工程 $\cdot$ 硕士}{}
-      \vspace{-5pt}
     \resumeSubheading
       {中山大学}{2017年9月 - 2021年6月}
-      {计算机科学与技术 $\cdot$ 本科, 中山大学一等奖学金、二等奖学金}{}
+      {计算机科学与技术 $\cdot$ 本科}{}
   \resumeSubHeadingListEnd
 
 
@@ -138,23 +160,44 @@
 \section{工作经历}
   \resumeSubHeadingListStart
     \resumeSubheadingSingle
-      {腾讯\;· \;WXG}{AI Agent Harness 工程师}{2025年7月 - 至今}
+      {腾讯\;· \;WXG}{AI Agent 工程师}{2025年7月 - 至今}
 
-      \resumeProjectHeading{商业退款需求全流程研发 Agent}
-        {面向退款业务百万行 C++ 跨微服务场景，主导构建确定性 \textbf{Harness}、\textbf{Agent Memory} 与评测闭环，交付周期缩 \textbf{50\%+}。}
+      \ifdefstring{\resumemode}{posttrain}{%
+        \resumeProjectHeading{Doc2Evidence2Label \;\textbar\; CoT 证据链蒸馏与 Qwen3-8B 全参 SFT}
+          {面向微信支付亿级社交转账账户 53 类经营类目识别，将直接分类升级为「Doc$\rightarrow$Evidence$\rightarrow$CoT$\rightarrow$Label」显式推理任务，经多模型共识构造与 Qwen3-8B 全参 SFT 蒸馏，macro-precision 由 85.25\% 升至 91.40\%（+6.15pp）。}
+        \resumeSubItemListStart
+          \resumeItem{多模型共识与 Teacher CoT 数据工程}
+            {以 DeepSeek-R1、Qwen3-235B、Kimi-K2、GLM-4.7 按统一业务规则独立重判，保留 $\ge$3 模型一致样本（抽检准确率 >95\%）；由 Qwen3-235B 担任 Teacher 对多模型异构理由去噪、互补与格式统一，构建 ShareGPT 规范化 CoT 训练集。}
+          \resumeItem{Qwen3-8B 全参 SFT 蒸馏与消融归因}
+            {基于 LLaMA-Factory 完成 Qwen3-8B 多卡全参 SFT，将强模型证据分级与冲突消歧能力蒸馏至可部署小模型，90\%+ 高精度类目 29$\rightarrow$39 个、70\% 以下低精度类目 11$\rightarrow$5 个且可审计；通过 Label-only（93.42\%）消融定位 CoT 过度拒判与映射偏差。}
+        \resumeSubItemListEnd
+        \vspace{3pt}
+      }{}
+
+      \resumeProjectHeading{Coding Agent Harness \;\textbar\; 确定性编排、Memory 自进化与沙箱评测}
+        {面向微信支付退款业务百万行 C++ 跨微服务场景，构建全流程 Coding Agent Harness 并落地生产，交付周期缩 50\%+。}
       \resumeSubItemListStart
-        \setlength{\itemsep}{5pt}
-        \resumeItem{跨会话与单会话 Harness 改造}
-          {\textbf{跨会话层}以需求至灰度五阶段状态机编排隔离会话，设\textbf{失败打回熔断与单测防改}等边界约束，产物直通需求/文档/Git；\textbf{单会话层}基于 OpenCode 深度定制：增加\textbf{工具层读写分区调度与风险分级}机制；重构压缩链路，引入\textbf{缓存冷掉/预压缩失效微压缩}，工具截断改为\textbf{双端裁剪}（适配 C++ 编译）；按任务路由模型与推理档位，增加\textbf{重试升级与跨模型降级}机制；支持 \textbf{HITL 节点跨天回调挂起恢复}，\textbf{单需求 Token 成本与耗时均降 1/8}。}
+        \resumeItem{确定性编排与执行控制}
+          {以需求至灰度五阶段状态机编排隔离会话，内置异常熔断与单测防篡改约束，打通需求/文档/Git 研发链路；基于 OpenCode 定制工具调用（Tool Use）读写并发调度、权限安全边界及人机协同（HITL）跨天状态恢复。}
+        \resumeItem{Context Engineering 与多模型调度}
+          {保障 KV/Prompt Cache 命中，重构压缩链路引入微压缩与双端裁剪（保留构建报错根因），全量压缩降 80\%+；按任务适配模型与 Reasoning 推理策略，落地升档重试与跨模型降级，成本耗时均降 1/8。}
         \resumeItem{Agent Memory 与离线 Dream 机制}
-          {参照 Anthropic Agent Memory 四层结构（轨迹$\rightarrow$笔记$\rightarrow$知识地图$\rightarrow$顶层注入）：在\textbf{知识地图层}弃用向量 RAG，构建 Git 只读快照版\textbf{分层领域知识库}，融合必读规范挂载、业务/通用文档双池召回与受限只读检索，以极简索引注入上下文并追踪召回-读取转化率；搭离线异步 \textbf{Dream} 回放轨迹核验代码事实、纠偏断链并经 MR 更新知识库实现\textbf{Memory Evolve}，单任务平均人工介入次数 \textbf{20+$\rightarrow$3.74}。}
-        \resumeItem{可验证 Eval 评测与数据闭环}
-          {参照 \textbf{SWE-bench} 沉淀 \textbf{40+} 真实退款需求，建冻结代码与知识库的 \textbf{FAIL\_TO\_PASS} 沙箱环境；随使用扩充纠偏与失败用例；以评测归因驱动 Harness/知识迭代，Pass@1 \textbf{28\%$\rightarrow$72\%}。}
+          {参照 Anthropic Agent Memory 四层结构（轨迹/笔记/知识库/顶层注入）：弃用向量 RAG，建 Git 快照版分层研发知识库，融合必读挂载、业务/通用双池归一化召回排序与受限只读检索；极简索引注入并追踪召回-读取转化率去噪；搭离线异步 Dream 机制回放轨迹核验事实与断链，经 MR 更新实现 Memory Evolve，任务平均人工介入次数 20+$\rightarrow$3.74。}
+        \resumeItem{Agent Benchmark 与评测迭代闭环}
+          {参照 SWE-bench 从 1400+ 历史 MR 精筛 40+ 跨服务真实研发任务，隔离单测补丁并冻结代码与知识库版本，构建可复现的自动化评测与回归沙箱（FAIL\_TO\_PASS / PASS\_TO\_PASS）；持续将线上人工纠偏与失败案例沉淀为新评测用例，结合运行轨迹与失败案例归因驱动 Harness 迭代，端到端 Pass@1 28\%$\rightarrow$72\%。}
       \resumeSubItemListEnd
 
-      \vspace{-6pt}
-      \resumeProjectHeading{组合支付商业退款架构设计与落地}
-        {参与微信支付境内外商业退款 1:N 多渠道清算：以类 \textbf{TCC} 整单预冻结与异步补偿防超退卡单；拆分整单/渠道\textbf{两级状态机}隔离局部异常与重试，下沉渠道明细并聚合外部视图保商户零改造兼容；以状态增量去重回调、\textbf{CAS} 无锁写账单及离线对账防并发乱序，支撑日均 \textbf{9000 万/4 万+ 笔}退款零资损，借研发 Agent 将周期由 \textbf{2 个月}压至 \textbf{3 周}。}
+      \ifdefstring{\resumemode}{harness}{%
+        \vspace{3pt}
+        \resumeProjectHeading{微信支付多渠道退款架构 \;\textbar\; 1:N 资金一致性与高并发无锁清算}
+          {参与境内外多渠道退款清算升级，支撑日均 9000 万/4 万+ 笔零资损；借自研 Agent Harness 将周期由 2 个月压至 3 周。}
+        \resumeSubItemListStart
+          \resumeItem{资金一致性与两级状态机}
+            {采用类 TCC 整单预冻结与异步补偿防并发超退卡单；拆分整单/渠道两级状态机隔离局部异常，聚合对外视图保存量商户零改造兼容。}
+          \resumeItem{高并发无锁幂等与对账}
+            {基于事件状态增量去重回调防漏重通知，以 CAS 乐观版本号无锁写账单防并发乱序覆盖，配合小时级离线对账保零错账。}
+        \resumeSubItemListEnd
+      }{}
       % 业务细节备份（面偏后端/业务岗位时可取消注释恢复）：
       % \resumeSubItemListStart
       %   \resumeItem{跨渠道异步资金一致性}
@@ -170,27 +213,39 @@
 
 %-----------EXPERIENCE-----------------
 \section{实习经历}
-  \resumeSubHeadingListStart
-
+  \begin{itemize}[leftmargin=0pt,label={},itemsep=0pt,topsep=1pt]
+    \ifdefstring{\resumemode}{harness}{%
+      \resumeSubheadingSingle
+        {腾讯\;· \;WXG}{后端开发}{2024年7月 - 2024年8月}
+        \begin{itemize}[leftmargin=1.15em, label={\color{accent}\textbullet}, itemsep=0pt, parsep=0pt, topsep=1pt]
+          \resumeItem{CQRS 重构分账数据库}
+            {参与 1.1 亿/天高读重构（MySQL$\rightarrow$KV+ES），4700 万数据零故障迁移，读 P99 降 70\%。}
+          % 两行版备份：
+          % \resumeItem{CQRS 架构重构分账关系链路}
+          %   {针对 1.1 亿/天高读分片瓶颈，参与 CQRS 重构（KV 读写 + MQ 异步同步 ES），负责存增量迁移、对账与双读切写灰度，4700 万数据零故障迁移，读 P99 降 70\% 至 15ms。}
+          % 三行版备份：
+          % \resumeItem{CQRS 架构重构分账关系链路}
+          %   {针对高读（1.1 亿/天）下 MySQL 分片故障切换慢且无法分页查的瓶颈，参与 \textbf{CQRS} 重构（分布式 KV 读写 + MQ 异步同步 ES 列表查），负责先增量后存量迁移（版本校验防覆盖）、全量对账与“切列表$\rightarrow$\textbf{双读切写}$\rightarrow$切点查”灰度，完成 \textbf{4700 万}数据零故障迁移，核心读 P99 降 \textbf{70\%} 至 \textbf{15ms}。}
+          % 详版备份：
+          % \resumeItem{CQRS 架构重构分账关系链路}
+          %   {针对高读场景（读 1.1 亿/天、读写比 2000:1）下 MySQL 细粒度分片故障切换慢且无法跨分片分页查询的瓶颈，参与 \textbf{CQRS} 重构（分布式 KV 承接读写、异步同步 ES 承接列表查），负责存增量迁移、对账与灰度切流：经\textbf{消息队列}先订增量再多进程限频扫存量并凭版本校验防覆盖，配合全量对账按“切列表$\rightarrow$\textbf{双读切写}$\rightarrow$切点查”平滑切流，完成 \textbf{4700 万}数据迁移零故障零错账，核心读 P99 延迟降 \textbf{70\%} 至 \textbf{15ms}。}
+          % 原文备份：
+          % \resumeItem{使用CQRS架构重构分账关系链路实现读写查分离}
+          %   {MySQL分片多总故障率高，切换慢，且数据细粒度分片后无法列表查询，故使用读查责任分离架构重构，写与普通读逻辑使用分布式小表存储KV，列表查逻辑使用ES，修改数据通过消息队列同步。 使用\textbf{多进程}脚本与\textbf{消息队列}PhxQueue，DB同步增量与存量数据至KV与ES，进行\textbf{对账}保证数据正确，并完成DB到KV与ES的\textbf{数据库切换}。构建链路通过\textbf{消息队列}PhxQueue异步同步KV增量数据至ES。}
+        \end{itemize}\vspace{-2pt}
+    }{}
 
     \resumeSubheadingSingle
-      {腾讯\;· \;WXG}{后端开发}{2024年7月 - 2024年8月}
-      \resumeSubItemListStart
-        \resumeItem{CQRS 架构重构分账关系链路}
-          {针对高读（1.1 亿/天）下 MySQL 分片故障切换慢且无法分页查的瓶颈，参与 \textbf{CQRS} 重构（分布式 KV 读写 + MQ 异步同步 ES 列表查），负责先增量后存量迁移（版本校验防覆盖）、全量对账与“切列表$\rightarrow$\textbf{双读切写}$\rightarrow$切点查”灰度，完成 \textbf{4700 万}数据零故障迁移，核心读 P99 降 \textbf{70\%} 至 \textbf{15ms}。}
-        % 详版备份：
-        % \resumeItem{CQRS 架构重构分账关系链路}
-        %   {针对高读场景（读 1.1 亿/天、读写比 2000:1）下 MySQL 细粒度分片故障切换慢且无法跨分片分页查询的瓶颈，参与 \textbf{CQRS} 重构（分布式 KV 承接读写、异步同步 ES 承接列表查），负责存增量迁移、对账与灰度切流：经\textbf{消息队列}先订增量再多进程限频扫存量并凭版本校验防覆盖，配合全量对账按“切列表$\rightarrow$\textbf{双读切写}$\rightarrow$切点查”平滑切流，完成 \textbf{4700 万}数据迁移零故障零错账，核心读 P99 延迟降 \textbf{70\%} 至 \textbf{15ms}。}
-        % 原文备份：
-        % \resumeItem{使用CQRS架构重构分账关系链路实现读写查分离}
-        %   {MySQL分片多总故障率高，切换慢，且数据细粒度分片后无法列表查询，故使用读查责任分离架构重构，写与普通读逻辑使用分布式小表存储KV，列表查逻辑使用ES，修改数据通过消息队列同步。 使用\textbf{多进程}脚本与\textbf{消息队列}PhxQueue，DB同步增量与存量数据至KV与ES，进行\textbf{对账}保证数据正确，并完成DB到KV与ES的\textbf{数据库切换}。构建链路通过\textbf{消息队列}PhxQueue异步同步KV增量数据至ES。}
-      \resumeSubItemListEnd
-      
-    \resumeSubheadingSingle
-      {阿里巴巴\;· \;智能信息}{后端开发}{2023年5月 - 2024年1月}
-      \resumeSubItemListStart
-        \resumeItem{夸克 LLM 链路}
-          {参与夸克搜索接入 LLM 升级，基于\textbf{一致性哈希}与 \textbf{EMA} 动态调权限流，延迟差距 \textbf{110ms$\rightarrow$30ms}。}
+      {阿里巴巴\;· \;智能信息}{Infra开发}{2023年5月 - 2024年1月}
+      \begin{itemize}[leftmargin=1.15em, label={\color{accent}\textbullet}, itemsep=0pt, parsep=0pt, topsep=1pt]
+        \resumeItem{夸克搜索 Infra · LLM 服务治理}
+          {参与搜索接入 LLM，基于一致性哈希与 EMA 动态调权限流，延迟差 110ms$\rightarrow$30ms。}
+        % 两行 Infra 版备份：
+        % \resumeItem{夸克 LLM 服务治理与连接池 Infra}
+        %   {基于\textbf{一致性哈希} + \textbf{EMA} 动态调权、探活与延迟\textbf{限流}治理下游推理节点，延迟差 \textbf{110ms$\rightarrow$30ms}；封装多模型 \textbf{Redis 连接池}解耦交互，单机 \textbf{40K QPS}、延迟降 \textbf{10ms}。}
+        % 缓存迁移备份：
+        % \resumeItem{云上机房缓存分桶切流组件}
+        %   {基于策略模式按分桶节奏逐步切流，云上机房缓存迁移过程命中率降幅小于 \textbf{3\%}。}
         % 详版备份：
         % \resumeItem{夸克搜索 LLM 新链路与下游负载均衡优化}
         %   {参与夸克搜索接入 LLM 的链路重构与升级，针对聚合服务调用下游大模型时机器负载不均、延迟波动大的问题，基于\textbf{一致性哈希}按权重分发流量，结合\textbf{滑动窗口}与 \textbf{EMA 算法}动态调权，并引入异常探测与按延迟区间\textbf{限流}，将机器间延迟差距从 \textbf{110 ms} 降至 \textbf{30 ms}。}
@@ -203,7 +258,7 @@
         %   {为了减小缓存迁移时的命中率波动，需要逐步分流。开发组件应用\textbf{策略模式}采用不同分流节奏，通过分桶将流量分流至不同机房上。缓存迁移云上机房过程，命中率降幅小于\textbf{3个百分点}。}
         % \resumeItem{封装 Redis 池为 Redis 接口}
         %   {为了提高服务对 Redis 访问能力，为 Redis 库建立\textbf{连接池}，池内实现自动维护连接，同时封装成简单的 Redis 读写接口。实际使用中，组件在原先十几毫秒基础上降低约\textbf{ 10ms }延迟。}
-      \resumeSubItemListEnd
+      \end{itemize}\vspace{-2pt}
 
 % 主要参与夸克在加入自研的类 chatgpt 产品时的搜索架构改动和插件开发。
 
@@ -227,22 +282,20 @@
 %           {保险顾问与客户聊天发生于企业微信，开发多协程应用，使用定时任务每日请求企微聊天记录接口同步到本地数据库，上线后日处理超过 \textbf{10,000} 条记录。}
 %       \resumeItemListEnd
 
-  \resumeSubHeadingListEnd
+  \end{itemize}\vspace{-2pt}
 
 
 %
 %--------PROGRAMMING SKILLS------------
 \section{专业技能}
-    \resumeSubHeadingListStart
-    \small{
-        \item \textbf{Agent Harness}: 研读 \textbf{OpenCode}/\textbf{Claude Code} 架构，具备 Agent Loop、状态机编排、\textbf{Skills/MCP} 与 HITL 实践
-        \vspace{-7pt}
-        \item \textbf{Context 与 Memory}: 熟悉 \textbf{Context Engineering}（\textbf{Prompt Cache}/微压缩/RAG），有分层知识库与 \textbf{Dream} 实践
-        \vspace{-7pt}
-        \item \textbf{Eval 与数据闭环}: 具备 \textbf{SWE-bench} 范式沙箱评测（\textbf{FAIL\_TO\_PASS}）、轨迹回放归因及真实需求/纠偏用例迭代实践
-        \vspace{-7pt}
-        \item \textbf{语言与后端}: 主力语言 \textbf{C++}；具备高并发一致性架构（TCC/状态机/CAS/CQRS/MQ）实践，熟悉 \textbf{MySQL} 与 \textbf{Redis}
-    }
-    \resumeSubHeadingListEnd
+  \resumeSubItemListStart
+    \ifdefstring{\resumemode}{posttrain}{%
+      \resumeItem{大模型后训练}{全参 SFT、CoT 蒸馏、多模型共识数据合成、推理数据去噪与格式化、消融分析与误差归因}
+    }{}
+    \resumeItem{Agent Harness}{研读 OpenCode/Claude Code 架构，具备 Agent Loop、状态机编排、Skills/MCP 与 HITL 实践}
+    \resumeItem{Context 与 Memory}{熟悉 Context Engineering（Prompt Cache/微压缩/RAG），有分层知识库与 Dream 实践}
+    \resumeItem{Agent 评测与归因}{具备 SWE-bench 范式沙箱评测（FAIL\_TO\_PASS）、轨迹回放归因及真实需求/纠偏用例迭代实践}
+    \resumeItem{语言与后端}{主力语言 C++；具备高并发一致性架构（TCC/状态机/CAS/CQRS/MQ）实践，熟悉 MySQL 与 Redis}
+  \resumeSubItemListEnd
 
 \end{document}
