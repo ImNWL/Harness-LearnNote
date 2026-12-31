@@ -180,7 +180,7 @@
         \resumeItem{确定性编排与执行控制}
           {以需求至灰度五阶段状态机编排隔离会话，内置异常熔断与单测防篡改约束，打通需求/文档/Git 研发链路；基于 OpenCode 定制工具调用（Tool Use）读写并发调度、权限安全边界及人机协同（HITL）跨天状态恢复。}
         \resumeItem{Context Engineering 与多模型调度}
-          {保障 KV/Prompt Cache 命中，重构压缩链路引入微压缩与双端裁剪（保留构建报错根因），全量压缩降 80\%+；按任务适配模型与 Reasoning 推理策略，落地升档重试与跨模型降级，成本耗时均降 1/8。}
+          {保障 KV/Prompt Cache 命中，重构压缩链路引入微压缩与双端裁剪（保留构建报错根因）；按任务适配模型与 Reasoning 推理策略，落地升档重试与跨模型降级，成本耗时均降 1/8。}
         \resumeItem{Agent Memory 与离线 Dream 机制}
           {参照 Anthropic Agent Memory 四层结构（轨迹/笔记/知识库/顶层注入）：弃用向量 RAG，建 Git 快照版分层研发知识库，融合必读挂载、业务/通用双池归一化召回排序与受限只读检索；极简索引注入并追踪召回-读取转化率去噪；搭离线异步 Dream 机制回放轨迹核验事实与断链，经 MR 更新实现 Memory Evolve，任务平均人工介入次数 20+$\rightarrow$3.74。}
         \resumeItem{Agent Benchmark 与评测迭代闭环}
